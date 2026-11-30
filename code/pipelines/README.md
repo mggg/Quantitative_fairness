@@ -31,6 +31,8 @@ For supplementary BT boxplots and parameter sweeps, see the
 | [`plot_metric_boxplots.py`](scottish/plots/plot_metric_boxplots.py)                                   | Consolidated metric boxplots and rule legend                                           |
 | [`plot_boxplots_by_variant_and_tiebreak.py`](scottish/plots/plot_boxplots_by_variant_and_tiebreak.py) | Boxplots selected by `--variant` and `--tiebreak`, plus aggregate-table export         |
 | [`plot_boxplots_and_tables.py`](scottish/plots/plot_boxplots_and_tables.py)                           | Six-rule boxplots and aggregate-table export, selected by `--variant` and `--tiebreak` |
+| [`check_solid_coalitions.py`](scottish/proportionality/check_solid_coalitions.py)                     | PSC failures (Droop and Hare), ladder overlap, and by-year counts for the PSC tables   |
+| [`compare_party_makeup.py`](scottish/proportionality/compare_party_makeup.py)                         | Each rule's seats by party compared with STV's, ward by ward                           |
 
 When working with the primary collector's outputs, use `plot_metric_boxplots.py` for boxplots and
 `export_metric_tables.py` for tables. The last two scripts in the index need additional aggregate
