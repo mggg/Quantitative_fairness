@@ -31,6 +31,9 @@ paper
 /.boost_cache
 /data/*_cleaned_votekit.vkp
 
+
 /documentation/iia_and_um.*
 !/documentation/iia_and_um.pdf
 !/documentation/iia_and_um.tex
+/documentation/texput.fls
+/documentation/texput.log

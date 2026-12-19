@@ -1,0 +1,212 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor, hyperref}
+
+\usepackage[skip=.33\baselineskip]{parskip}
+
+\newcommand{\RDIIA}{\rho_{\downarrow\hbox{\rm \scriptsize IIA}}}
+\newcommand{\RU}{\rho_{\hbox{\rm \scriptsize UM}}}
+\newcommand{\dC}{\downarrow C}
+
+\newcommand{\voters}{\mathcal{V}}
+\newcommand{\candidates}{\mathcal{C}}
+\newcommand{\rankings}{S_{\candidates}}
+\newcommand{\GenRankings}{\mathcal{R}(\candidates)}
+\newcommand{\PWCGraph}{\mathrm{PWCGraph}}
+
+\newcommand{\M}{\mathcal{M}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem*{remark}{Remark}
+
+\author{Peter Rock}
+\hypersetup{pdfauthor={Peter Rock},hidelinks}
+\begin{document}
+
+\begin{center}
+    \Large
+    \textbf{A Slew of Propositions and Theorems for $\RDIIA$ and $\RU$}
+    \\[.4em]\large Peter Rock
+\end{center}
+
+\section{Preliminaries}
+
+Let
+
+\begin{itemize}
+    \item $\candidates$ be a set of candidates, with $|\candidates| = m$.
+    \item $\voters$ be a set of voters, with $|\voters| = n$.
+    \item $\rankings$ be the set of all possible strict rankings of candidates, with
+          $|\rankings| = m!$.
+    \item $\GenRankings$ be the set of all possible generalized rankings of candidates (i.e.,
+          rankings that may include ties).
+    \item $\M(P)$ be the margin matrix of a profile $P$, with $\M_{ij}(P)$ being the number of
+          voters who prefer candidate $i$ over candidate $j$ minus the number of voters who prefer
+          $j$ over $i$.
+\end{itemize}
+
+Fix a profile $P$ of $n\ge 1$ voters. Ballots may be weak rankings, with omitted candidates tied
+for last. Let $f$ return a strict ranking of all candidates, with any tie-breaking fixed in
+advance. Write $i\succ_{f(P)}j$ when $f(P)$ ranks $i$ above $j$.
+
+\begin{definition}[Tiebreak Rule]
+    A \emph{tiebreak rule} is a strict ranking $\tau\in\rankings$ of the candidates used to
+    disambiguate ties in the final social ordering of candidates.
+\end{definition}
+
+\begin{definition}[Demotion IIA]
+    Suppose $m\ge 3$. For $C\in\candidates$, form $P_{\dC}$ by moving $C$ to last place on each
+    ballot, strictly below all the other candidates and preserving their relative order.
+
+    For a strict ranking $r$, write $r^C$ for its restriction to $\candidates\setminus\{C\}$. Let
+    $d_{\mathrm{swap}}$ denote the minimum number of adjacent swaps between two rankings of the
+    same candidates. The strict-bottom demotion score for rankings is
+    \begin{equation}\label{eq:ranking-demotion-iia}
+        \RDIIA(f,P)=1-\frac{\displaystyle\sum_{C\in\candidates}
+        d_{\mathrm{swap}}\!\left(f(P_{\dC})^C,f(P)^C\right)}{m\binom{m-1}{2}}.
+    \end{equation}
+    Both evaluations of $f$ use the full candidate set. The restriction removes $C$ from the two
+    output rankings before their swap distance is measured.
+\end{definition}
+
+\begin{definition}[Pairwise Preference Count Matrix]
+    The \emph{pairwise preference count matrix} $Q(P)$ has rows and columns indexed by candidates.
+    Its entry $Q_{AB}(P)$ is the total weight of ballots in $P$ that rank $A$ strictly above $B$.
+    Thus $Q_{AA}(P)=0$, and a ballot tying $A$ and $B$ contributes to neither $Q_{AB}(P)$ nor
+    $Q_{BA}(P)$.
+\end{definition}
+
+Taking the difference between the counts in the two directions gives the margin matrix,
+$\M(P)=Q(P)-{}^tQ(P)$.
+
+\begin{definition}[Unanimity -- Majoritarianism]
+    Counting half a vote in each direction for each tied pair, the fraction of voters supporting
+    $i$ over $j$ is $\frac{1+\M_{ij}(P)/n}{2}$. For $m\ge 2$, let $M(f,P)$ be the least support
+    for any comparison in the rule's ranking. Then
+    \begin{equation}\label{eq:ranking-um}
+        M(f,P)=\min_{i\succ_{f(P)}j}\frac{1+\M_{ij}(P)/n}{2},
+        \qquad
+        \RU(f,P)=\frac{2}{\pi}\arcsin\sqrt{\min\{2M(f,P),1\}}.
+    \end{equation}
+    In particular, $\RU(f,P)<1$ exactly when $f(P)$ ranks some $i$ above $j$ with $\M_{ij}(P)<0$.
+\end{definition}
+
+\newpage
+\section{Ranked Pairs}
+
+In this section, fix $f$ to be the Ranked Pairs rule.
+
+The pairwise comparison graph $\PWCGraph(P)$ is a directed graph where the vertices are the
+candidates and there is a directed edge from candidate $i$ to candidate $j$ if $\M_{ij}(P) > 0$.
+The weight of the edge is $\M_{ij}(P)$. The Ranked Pairs method starts with an empty locked graph
+on the candidates and considers the edges in nonincreasing order of weight, breaking ties by the
+fixed convention. It \emph{locks}\footnote{This term is borrowed from Wikipedia's article on
+Ranked Pairs.} an edge by adding it to this graph if doing so preserves acyclicity. Otherwise it
+\emph{skips} the edge. The final ranking $f(P)$ is a topological order of the locked graph, using
+the fixed tie-break if more than one such order exists.
+
+\begin{proposition}\label{prop:demotion-stab-rp-um}
+    For any distinct $A,B\in\candidates\setminus\{C\}$,
+    \begin{equation}
+        \M_{AB}(P_{\dC}) = \M_{AB}(P)
+    \end{equation}
+    Furthermore, if $|\voters| = n$, then $\M_{AC}(P_{\dC}) = n$, and every directed cycle that
+    exists in the $\PWCGraph(P_{\dC})$ already existed in $\PWCGraph(P)$.
+\end{proposition}
+
+\begin{proof}
+    Moving $C$ to the bottom of every ballot does not change the margin between any two other
+    candidates.
+\end{proof}
+
+By Proposition~\ref{prop:demotion-stab-rp-um}, the edges among the other candidates
+are unchanged, and every edge incident to $C$ points into $C$ after demotion.
+
+\section{Scoring Rules}
+
+In this section, we will let $f$ be a scoring rule. For a pair ranked $A$ above $B$ by $f(P)$, the
+margin $\M_{AB}(P)$ determines the voters' support for that order. Demoting a third candidate
+preserves this margin, but it can change the score gap between $A$ and $B$. We consider how Borda
+and Pick~$k$ obtain that gap from the ballots.
+
+\subsection{Pessimistic Borda}
+
+For a complete ranking $r\in\rankings$, the pessimistic Borda score of candidate $i$ is determined
+by $m-\operatorname{rank}_r(i)$, where $\operatorname{rank}_r(i)$ is the position of candidate $i$
+in ranking $r$.
+
+For a general ranking $r\in\GenRankings$, the pessimistic Borda score assigns to candidate $i$ its
+lowest possible score among the positions it shares with tied candidates.
+
+The pessimistic Borda score gives a candidate $A$ one point for each candidate ranked below it.
+
+For distinct candidates $A$ and $B$, let $d_{AB}(P)$ be the difference between the Borda scores of
+$A$ and $B$. Then subtracting the two row sums of $Q(P)$ gives
+\begin{equation}\label{eq:borda-gap}
+    d_{AB}(P)
+    = \bigl(Q(P)\;\mathbf{1}\bigr)_A-\bigl(Q(P)\;\mathbf{1}\bigr)_B
+    = \M_{AB}(P)+\sum_{C\in\candidates\setminus\{A,B\}}
+    \bigl(Q_{AC}(P)-Q_{BC}(P)\bigr).
+\end{equation}
+The columns for $A$ and $B$ together contribute $Q_{AB}(P)-Q_{BA}(P)=\M_{AB}(P)$.
+
+\newpage
+Demoting a candidate $C\notin \{A,B\}$ puts both $A$ and $B$ above $C$ on every ballot, so the
+entries in column $C$ both become $|\voters| = n$, and all other terms in \eqref{eq:borda-gap}
+stay the same.
+
+\begin{proposition}\label{prop:borda-gap-diff}
+    For any three distinct candidates $A,B,C\in\candidates$,
+    \begin{equation}\label{eq:borda-gap-diff}
+        d_{AB}(P) - d_{AB}(P_{\dC})=Q_{AC}(P)-Q_{BC}(P).
+    \end{equation}
+\end{proposition}
+
+\begin{theorem}\label{thm:borda-um-iia-failure-conditions}
+    Let $f$ be pessimistic Borda on $m\ge 3$ candidates with fixed tiebreak rule $\tau$.
+    $\RDIIA(f,P) < 1$ if and only if there exist distinct candidates $A,B,C$ with
+    $A\succ_{f(P)}B$ such that $Q_{AC}(P)-Q_{BC}(P)>d_{AB}(P)$, or equality holds
+    for that triple and $B\succ_{\tau}A$.
+\end{theorem}
+
+\begin{proof}
+    Equation~\eqref{eq:borda-gap-diff} gives a negative gap after demoting $C$ in the
+    strict inequality case and a zero gap in the equality case. Thus candidates $A$ and $B$
+    reverse order precisely in the two cases stated.
+\end{proof}
+
+\subsection{Pick~\texorpdfstring{$k$}{k} Rules}
+
+We now turn our attention to Pick~$k$ rules. Given a ranking profile $P$ and a cutoff $k$,
+Pick~$k$ awards one point to each candidate in the top $k$ positions of each ballot. For a
+candidate $A$, let $s_k(A)$ be its total under Pick~$k$ on $P$ and note that $s_k(A)-s_{k-1}(A)$
+is the weight of ballots on which the last position $A$ occupies is exactly $k$, with $s_0(A)=0$.
+
+To compare $A$ and $B$ under Pick~$k$, we need only the ballots that give a point to exactly one
+of them. The weight of those that give $A$ the point minus the weight of those that give $B$ the
+point is their Pick~$k$ margin. Write $\M^{(k)}(P)$ for the matrix of these margins.
+\begin{equation}\label{eq:pick-cutoff-margin}
+    \M^{(k)}_{AB}(P)=s_k(A)-s_k(B).
+\end{equation}
+
+\begin{theorem}\label{thm:pick-um-iia-failure-conditions}
+    Let $f$ be Pick~$k$, $1\le k<m$, on $m\ge3$ candidates with fixed tiebreak rule $\tau$. For
+    each pair of candidates, call the one ranked higher by $f(P)$ $A$ and the other $B$.
+    $\RDIIA(f,P)<1$ if and only if, for some such pair and some $C\ne A,B$,
+    $\M^{(k)}_{AB}(P_{\dC})<0$, or $\M^{(k)}_{AB}(P_{\dC})=0$ and $B\succ_\tau A$.
+\end{theorem}
+
+\begin{proof}
+    First demote $C$ on the original ballots and then apply the cutoff. A candidate $i\ne C$
+    gains a point on a ballot exactly when its last position was $k+1$ and the voter ranked $C$
+    above or tied with $i$. By \eqref{eq:pick-cutoff-margin} the resulting margin is the new
+    Pick~$k$ gap, so its sign and the fixed tiebreak determine whether the pair reverses.
+\end{proof}
+
+\end{document}
