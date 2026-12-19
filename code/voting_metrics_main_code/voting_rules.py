@@ -5,19 +5,20 @@ from collections.abc import Iterable
 from functools import partial
 from typing import Protocol
 
-from votekit.elections import STV, Borda, Plurality, RankedPairs
+from votekit.elections import Borda, Plurality, RankedPairs
 from votekit.elections.election_state import ElectionState
 from votekit.elections.election_types.ranking.abstract_ranking import RankingElection
 from votekit.models import Election
 from votekit.pref_profile import RankProfile
 
 from voting_metrics_main_code.constants import AllowedRule
+from voting_metrics_main_code.demotion_stv import DemotionSTV as STV
 
 
 class ElectionConstructor(Protocol):
     """Common constructor arguments used when scoring an election."""
 
-    def __call__(self, profile: RankProfile, *, m: int = 1) -> Election:
+    def __call__(self, profile: RankProfile, *, m: int = 1) -> Election | STV:
         """Run an election on a ranked profile for the requested number of seats.
 
         Args:
@@ -25,7 +26,7 @@ class ElectionConstructor(Protocol):
             m (int, optional): Number of seats to elect. Defaults to 1.
 
         Returns:
-            Election: Completed election exposing its ranking and elected candidates.
+            Election | STV: Completed election exposing its ranking and elected candidates.
         """
         ...
 
@@ -65,8 +66,8 @@ class ElectRandom(RankingElection):
 
     Args:
         profile (RankProfile): Profile supplying candidate names and cast candidates.
-        tiebreak (str, optional): Stored for API compatibility; does not affect the draw.
-            Defaults to 'random'.
+        tiebreak (str, optional): Stored for API compatibility; does not affect the draw. Defaults
+            to 'random'.
         m (int, optional): Number of cast candidates to elect. Defaults to 1.
 
     Raises:
@@ -83,7 +84,8 @@ class ElectRandom(RankingElection):
 
         Args:
             profile (RankProfile): Profile supplying candidate names and cast candidates.
-            tiebreak (str, optional): Stored but unused compatibility setting. Defaults to 'random'.
+            tiebreak (str, optional): Stored but unused compatibility setting. Defaults to
+                'random'.
             m (int, optional): Number of cast candidates to elect. Defaults to 1.
 
         Raises:
@@ -155,11 +157,13 @@ def build_voting_rule(
 
     Approval rules use Borda with one point for each approved position and zero for later ones.
     The returned factory forwards arguments to the selected VoteKit rule; metrics use its common
-    profile and m arguments. Election construction and validation happen when the factory is called.
+    profile and m arguments. Election construction and validation happen when the factory is
+    called.
 
     Args:
         n_cands (int): Candidate count used to size approval score vectors.
-        voting_rule_name (AllowedRule): Supported rule name.
+        voting_rule_name (AllowedRule): Supported rule name. STV eliminates unanimous last
+            choices before testing candidates against the quota.
         tiebreak (str, optional): Strategy bound into the selected rule; ignored by ElectRandom.
             Defaults to 'lex'.
 

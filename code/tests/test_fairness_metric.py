@@ -433,23 +433,14 @@ def test_UM_4_cands_STV() -> None:
 
 
 def test_UM_winner_set_changes_with_seat_number_STV() -> None:
+    # A and B win together. A's surplus ties D with C, so C takes the third seat even
+    # though eight voters prefer D to C.
     profile = RankProfile(
-        ballots=tuple(
-            [
-                RankBallot(
-                    ranking=tuple(map(frozenset, [{"A"}, {"B"}, {"C"}, {"D"}])),
-                    weight=5,
-                ),
-                RankBallot(
-                    ranking=tuple(map(frozenset, [{"B"}, {"A"}, {"C"}, {"D"}])),
-                    weight=3,
-                ),
-                RankBallot(
-                    ranking=tuple(map(frozenset, [{"D"}, {"C"}, {"A"}, {"B"}])),
-                    weight=2,
-                ),
-            ]
-        )
+        ballots=[
+            RankBallot(ranking=tuple(map(frozenset, "ABDC")), weight=5),
+            RankBallot(ranking=tuple(map(frozenset, "BADC")), weight=3),
+            RankBallot(ranking=tuple(map(frozenset, "CDAB")), weight=2),
+        ]
     )
 
     voting_rule = build_voting_rule(4, "stv")
