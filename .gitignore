@@ -30,3 +30,7 @@ paper
 .waterfall_cache/
 /.boost_cache
 /data/*_cleaned_votekit.vkp
+
+/documentation/iia_and_um.*
+!/documentation/iia_and_um.pdf
+!/documentation/iia_and_um.tex

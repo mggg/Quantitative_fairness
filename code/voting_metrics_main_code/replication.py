@@ -100,7 +100,7 @@ def profile_paths(folder: Path) -> list[Path]:
 
 
 def cleaned_profile_path(data_root: Path, election: str) -> Path:
-    """Locate the rebuilt VKP for a district or the original CSV supplied with the repository."""
+    """Locate the election's VKP profile, falling back to the original CSV."""
     path = data_root / f"{election}_cleaned_votekit.vkp"
     return path if path.exists() else path.with_suffix(".csv")
 

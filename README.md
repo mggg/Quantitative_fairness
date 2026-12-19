@@ -44,7 +44,8 @@ if needed. On Windows, you will need to launch the New York analysis with
 
 The lockfile pins
 [VoteKit's VKP branch](https://github.com/mggg/VoteKit/tree/1634b91a4b411fe8d41129b9eb7c539b04dc3944).
-New profiles use VKP. The collectors also read the supplied New York and Portland CSVs directly.
+The New York and Portland collectors use the supplied VKP profiles. The original CSVs are
+also included.
 
 For Bradley–Terry (BT) experiments,
 [generate a seeded sample](documentation/replication.md#generate-a-synthetic-sample) or use the
