@@ -19,6 +19,7 @@ from voting_metrics_main_code.constants import (
     ALT_FONT_SIZES,
     DEFAULT_FONT_SIZE,
     NON_RANDOM_RULE_ORDER,
+    RULE_ORDER,
 )
 from voting_metrics_main_code.constants import (
     RULE_COLORS as rule_color_map,
@@ -185,8 +186,13 @@ def main(*, bt_stats_root: Path | None = None, output_root: Path = ROOT, n_seats
 
     plots_dir.mkdir(parents=True, exist_ok=True)
 
+    # Earlier runs have only removal scores for the random rule.
+    seat_dir = bt_stats_root / f"{n_seats}_seats"
+    has_baseline = any(any((seat_dir / metric).glob("*/random/*.json")) for metric in UM_BY_IIA)
+    rules = RULE_ORDER if has_baseline else NON_RANDOM_RULE_ORDER
+
     for metric in iia_metric_list:
-        for voting_rule in NON_RANDOM_RULE_ORDER:
+        for voting_rule in rules:
             plot_rule_comparison(
                 metric,
                 voting_rule,

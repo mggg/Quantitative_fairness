@@ -1,9 +1,9 @@
 """Fixed-candidate IIA under strict-bottom demotion."""
 
-from collections.abc import Callable, Sequence
+import random
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from math import comb, fsum
-from random import Random
 
 import numpy as np
 from votekit import RankProfile
@@ -16,7 +16,11 @@ from votekit.utils import sort_candidates_pseudo_lexicographically as sort_candi
 from voting_metrics_main_code.ballot_completion import complete_profile
 from voting_metrics_main_code.constants import AllowedRule
 from voting_metrics_main_code.fairness_metric import kendall_tau_distance
-from voting_metrics_main_code.voting_rules import _preserve_pairwise_margins, build_voting_rule
+from voting_metrics_main_code.voting_rules import (
+    _preserve_pairwise_margins,
+    build_voting_rule,
+    random_candidate_order,
+)
 
 
 @dataclass(frozen=True)
@@ -73,29 +77,67 @@ def score_demotion_iia(
             "Demotion IIA requires at least three candidates and 1 <= seats < candidates."
         )
 
-    if voting_rule == "random":
-        rng = Random(seed)
-        candidates = sort_candidates(candidates)
-
-        def rank_random(profile: RankProfile, seats: int) -> list[Candidate]:
-            # Every completed ballot contains all candidates, including the demoted one.
-            order = sort_candidates(profile.candidates)
-            rng.shuffle(order)
-            return order
-
-        voting_rule = rank_random
-
     original = complete_profile(profile, group=not callable(voting_rule))
+    if voting_rule == "random":
+        original_order, draws = draw_random_rankings(original, seed=seed)
+        return compare_demotions(original_order, draws, n_seats)
+
     rank = voting_rule if callable(voting_rule) else _build_ranking_rule(voting_rule, original)
     original_order = _evaluate_ranking(rank, original, n_seats)
+    demotions = (
+        (candidate, _evaluate_ranking(rank, _demote_candidate(original, candidate), n_seats))
+        for candidate in candidates
+    )
+    return compare_demotions(original_order, demotions, n_seats)
+
+
+def draw_random_rankings(
+    profile: RankProfile, *, seed: int | None = None
+) -> tuple[tuple[Candidate, ...], Iterator[tuple[Candidate, list[Candidate]]]]:
+    """Draw one original ranking and an independent ranking for each demotion.
+
+    Every candidate appears on every completed ballot. Demotion leaves this set unchanged,
+    so the random rule can draw each ranking from the original profile. Both IIA scores use
+    the same draws and exclude the demoted candidate only when comparing the rankings.
+
+    Args:
+        profile (RankProfile): Complete weak orders on the full candidate set.
+        seed (int | None, optional): Seed for the local random stream. Defaults to None.
+
+    Returns:
+        tuple: Original ranking and candidate-ranking pairs in lexicographic candidate order.
+    """
+    rng = random.Random(seed)
+    original = tuple(random_candidate_order(profile, rng=rng))
+
+    demotions = (
+        (candidate, random_candidate_order(profile, rng=rng))
+        for candidate in sort_candidates(profile.candidates)
+    )
+    return original, demotions
+
+
+def compare_demotions(
+    original_order: Sequence[Candidate],
+    demotions: Iterable[tuple[Candidate, Sequence[Candidate]]],
+    n_seats: int,
+) -> DemotionScores:
+    """Compare survivor rankings and committees after each candidate is demoted.
+
+    Args:
+        original_order (Sequence[Candidate]): Strict election order before demotion.
+        demotions (Iterable[tuple[Candidate, Sequence[Candidate]]]): Each candidate paired with the new
+            election order. The demoted candidate may already be excluded.
+        n_seats (int): Number of winners in the original election.
+
+    Returns:
+        DemotionScores: Mean pairwise agreement and retention among surviving winners.
+    """
     winners = set(original_order[:n_seats])
 
     reversals = 0
     retention = []
-    for candidate in candidates:
-        demoted = _demote_candidate(original, candidate)
-        new_order = _evaluate_ranking(rank, demoted, n_seats)
-
+    for candidate, new_order in demotions:
         survivors_before = [c for c in original_order if c != candidate]
         survivors_after = [c for c in new_order if c != candidate]
         reversals += kendall_tau_distance(survivors_before, survivors_after)
@@ -106,7 +148,7 @@ def score_demotion_iia(
             retained = surviving_winners.intersection(survivors_after[:seats])
             retention.append(len(retained) / seats)
 
-    comparisons = len(candidates) * comb(len(candidates) - 1, 2)
+    comparisons = len(original_order) * comb(len(original_order) - 1, 2)
     return DemotionScores(1 - reversals / comparisons, fsum(retention) / len(retention))
 
 

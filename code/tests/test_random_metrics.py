@@ -110,7 +110,12 @@ def test_bt_random_results_do_not_depend_on_worker_count_or_resume(tmp_path: Pat
 
     serial = run(tmp_path / "serial", 1)
     parallel = run(tmp_path / "parallel", 2)
-    assert len(serial) == 4
+    assert {path.parent.parent.parent.name for path in serial} == {
+        "ranking_um",
+        "winner_set_um",
+        "demotion_iia",
+        "demotion_iia_winner_set",
+    }
     assert serial == parallel
     regenerated = tmp_path / "parallel" / next(iter(parallel))
     regenerated.unlink()

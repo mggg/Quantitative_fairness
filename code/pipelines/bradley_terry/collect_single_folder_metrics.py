@@ -20,7 +20,7 @@ from pipelines.bradley_terry._metrics import (
     configure_legacy_metric,
     parse_metric_spec,
 )
-from pipelines.bradley_terry.score_profile import score_profile
+from pipelines.bradley_terry.collect_metrics import score_profile_file
 from voting_metrics_main_code.constants import AllowedRule, MetricVariant
 from voting_metrics_main_code.replication import (
     ROOT,
@@ -258,17 +258,13 @@ def main(
         raise click.ClickException("No profiles found.")
 
     if spec in PRIMARY_METRICS:
-        if election_type == "random" or tiebreak != "lex":
-            raise click.ClickException(
-                "Primary BT metrics require a deterministic rule and lex ties."
-            )
+        if election_type != "random" and tiebreak != "lex":
+            raise click.ClickException("Demotion IIA requires lexicographic tie breaks.")
 
         def score_sample(path: Path) -> float:
             """Read the selected score from the joint BT calculation."""
-            profile = load_rank_profile(path)
-            if len(profile.candidates) != n_cands:
-                raise ValueError(f"Candidate count does not match the BT folder for {path}")
-            return score_profile(profile, election_type, n_seats)._asdict()[metric]
+            scores = score_profile_file(path, n_cands, election_type, n_seats, seed=seed)
+            return scores._asdict()[metric]
 
         scores = Parallel(n_jobs=n_jobs)(delayed(score_sample)(path) for path in profiles)
     else:

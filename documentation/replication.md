@@ -142,10 +142,14 @@ one candidate strictly below all others. The rule fills the same number of seats
 the comparison excludes that candidate from both rankings. The two scores average pairwise
 agreement and retention of surviving winners across demotions.
 
-BT uses three seats by default and six deterministic rules with lexicographic ties. Change the
-committee size with `--n-seats`. The separate random baseline uses the historical removal
-metrics. Its scores and the repository's older `sigma_*` results cannot be substituted for
-the new demotion outputs.
+BT uses three seats by default. Change the committee size with `--n-seats`. The six
+deterministic rules break ties lexicographically. The random baseline draws a uniform ranking
+for the original election and an independent ranking for each demotion. Both UM scores use
+the original ranking, and both IIA scores compare it with the same set of fresh draws.
+
+The baseline measures agreement by chance. Each pair of surviving candidates has probability
+1/2 of retaining its order even when demotion leaves every ballot unchanged. The older
+`sigma_*` results use removal and are kept separately.
 
 New York, Portland and Scotland retain their removal-based IIA statistics. New York elects one
 candidate and Portland elects three per district. Both use lexicographic tie breaks. Scotland

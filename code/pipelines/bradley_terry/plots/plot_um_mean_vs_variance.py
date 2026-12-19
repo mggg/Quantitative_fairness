@@ -60,7 +60,9 @@ def main(*, bt_stats_root: Path | None = None, output_root: Path = ROOT, n_seats
                 bt_stats_root, metric, "worst_case", interpolation_type, n_seats=n_seats
             )
 
-            data_points = load_metric_summaries(all_files, statistic="var")
+            # The fitted line summarizes deterministic rules only.
+            paths = [path for path in all_files if Path(path).parent.name != "random"]
+            data_points = load_metric_summaries(paths, statistic="var")
 
             fig, ax = plt.subplots(figsize=(20, 20), dpi=300)
             print(f"NUMBER OF POINTS {len(data_points)}")

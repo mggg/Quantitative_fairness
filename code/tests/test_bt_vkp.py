@@ -9,6 +9,9 @@ from votekit import RankBallot, RankProfile
 
 from pipelines.bradley_terry.generate_profiles import generate_and_save_profile
 from pipelines.bradley_terry.score_profile import score_profile
+from voting_metrics_main_code.constants import NON_RANDOM_RULE_ORDER
+from voting_metrics_main_code.demotion_iia import score_demotion_iia
+from voting_metrics_main_code.fairness_metric import sigma_UM, sigma_UM_winner_set
 from voting_metrics_main_code.replication import load_rank_profile, profile_paths
 from voting_metrics_main_code.voting_rules import build_voting_rule
 
@@ -25,6 +28,41 @@ def test_bt_scores_for_a_majority_cycle():
     # Four of nine voters prefer C to B, the least supported comparison for both UM scores.
     agreement = 2 / pi * asin(sqrt(8 / 9))
     assert score_profile(profile, "borda", 1) == pytest.approx((2 / 3, 1 / 2, agreement, agreement))
+
+
+@pytest.mark.parametrize("rule", NON_RANDOM_RULE_ORDER)
+@pytest.mark.parametrize("seats", [1, 2, 3])
+def test_joint_scores_match_literal_elections_with_a_majority_cycle(rule, seats):
+    # A, B and C form a cycle of equal margins. Each ties D head to head.
+    profile = RankProfile(
+        candidates=tuple("DCBA"),
+        ballots=[
+            RankBallot(ranking=tuple(map(frozenset, order)), weight=2)
+            for order in ("ABCD", "BCAD", "CABD", "DABC", "DBCA", "DCAB")
+        ],
+    )
+    election = build_voting_rule(4, rule)
+    demotion = score_demotion_iia(profile, rule, seats)
+    expected = (
+        demotion.ranking,
+        demotion.winner_set,
+        sigma_UM(profile, election, seats),
+        sigma_UM_winner_set(profile, election, seats),
+    )
+    assert score_profile(profile, rule, seats) == pytest.approx(expected)
+
+
+def test_random_baseline_uses_the_same_original_ranking_for_um_and_iia():
+    # The original draw CADB reverses B and D but leaves both winners above both nonwinners.
+    profile = RankProfile(
+        candidates=tuple("DCBA"),
+        ballots=[RankBallot(ranking=tuple(map(frozenset, "CABD")))],
+    )
+    scores = score_profile(profile, "random", 2, seed=4)
+    assert scores == pytest.approx((2 / 3, 3 / 4, 0, 1))
+
+    demotion = score_demotion_iia(profile, "random", 2, seed=4)
+    assert (demotion.ranking, demotion.winner_set) == pytest.approx(scores[:2])
 
 
 def test_bt_rejects_incomplete_ballots_before_counting_pairs():

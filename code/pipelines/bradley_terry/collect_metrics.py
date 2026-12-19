@@ -7,39 +7,27 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from itertools import batched
 from pathlib import Path
-from types import FunctionType
 from typing import NamedTuple, cast
 
 import click
 from joblib import Parallel, delayed
 from tqdm.auto import tqdm
-from votekit import RankProfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from pipelines.bradley_terry._metrics import (
     PRIMARY_METRICS,
-    IIAMetric,
     MetricSpec,
     UMMetric,
-    configure_legacy_metric,
 )
-from pipelines.bradley_terry.score_profile import score_profile
+from pipelines.bradley_terry.score_profile import ProfileScores, score_profile
 from voting_metrics_main_code.constants import AllowedRule
 from voting_metrics_main_code.replication import (
     ROOT,
     load_rank_profile,
     new_data_file,
     profile_paths,
-    seed_task,
-)
-from voting_metrics_main_code.voting_rules import build_voting_rule
-
-RANDOM_BASELINE: tuple[MetricSpec, ...] = (
-    UMMetric("sigma_UM", "worst_case", "asin"),
-    UMMetric("sigma_UM_winner_set", "worst_case", "asin"),
-    IIAMetric("sigma_IIA", "average"),
-    IIAMetric("sigma_IIA_winner_set", "average"),
+    task_seed,
 )
 
 
@@ -126,7 +114,7 @@ def build_output_jobs(
 
     if tiebreak != "lex" and election_type != "random":
         raise ValueError("Demotion IIA requires lexicographic tie breaks.")
-    for spec in RANDOM_BASELINE if election_type == "random" else PRIMARY_METRICS:
+    for spec in PRIMARY_METRICS:
         metric = spec.name
         interpolation_type = spec.interpolation if isinstance(spec, UMMetric) else "None"
         basename = (
@@ -151,14 +139,13 @@ def build_output_jobs(
 def run_profile_batch(task: ProfileBatchTask, *, seed: int = 0) -> tuple[OutputBatchScores, ...]:
     """Score all pending metrics for each profile in its original sample order.
 
-    One set of demoted elections supplies both demotion scores. The historical
-    random baseline needs independent draws for each metric, seeded by experiment and sample
-    identity so that resuming a subset of the outputs reproduces the same scores.
+    One set of demoted elections supplies both IIA scores. Seeding the random baseline by
+    profile keeps the draws fixed when a batch resumes with only some metrics pending.
 
     Args:
         task (ProfileBatchTask): Indexed profile paths, election settings, and metric jobs for one
             batch.
-        seed (int, optional): Base seed for independent profile and metric streams. Defaults to 0.
+        seed (int, optional): Base seed for independent profile streams. Defaults to 0.
 
     Returns:
         tuple[OutputBatchScores, ...]: Indexed profile scores grouped by output ID.
@@ -169,14 +156,9 @@ def run_profile_batch(task: ProfileBatchTask, *, seed: int = 0) -> tuple[OutputB
     """
     scores: dict[int, list[tuple[int, float]]] = {job.output_id: [] for job in task.metrics}
     for index, path in task.profiles:
-        profile = load_rank_profile(path)
-        if len(profile.candidates) != task.n_cands:
-            raise ValueError(f"Candidate count does not match the BT folder for {path}")
-
-        if task.election_type == "random":
-            values = _random_baseline(profile, path, task, seed)
-        else:
-            values = score_profile(profile, task.election_type, task.n_seats)._asdict()
+        values = score_profile_file(
+            path, task.n_cands, task.election_type, task.n_seats, seed=seed
+        )._asdict()
 
         for job in task.metrics:
             scores[job.output_id].append((index, values[job.spec.name]))
@@ -184,28 +166,34 @@ def run_profile_batch(task: ProfileBatchTask, *, seed: int = 0) -> tuple[OutputB
     return tuple(OutputBatchScores(key, tuple(rows)) for key, rows in scores.items())
 
 
-def _random_baseline(
-    profile: RankProfile, path: Path, task: ProfileBatchTask, seed: int
-) -> dict[str, float]:
-    """Run the historical removal and UM metrics for an explicitly requested random rule."""
-    voting_rule = build_voting_rule(task.n_cands, "random", tiebreak=task.tiebreak)
-    scores = {}
-    for job in task.metrics:
-        metric = configure_legacy_metric(job.spec, task.n_seats, random_rule=True)
-        seed_task(
-            path.parent.parent.name,
-            path.parent.name,
-            path.with_suffix(".csv").name,
-            task.election_type,
-            task.tiebreak,
-            task.n_seats,
-            cast(FunctionType, metric.func).__name__,
-            metric.keywords,
-            seed=seed,
-        )
-        scores[job.spec.name] = metric(profile, voting_rule)
+def score_profile_file(
+    path: Path, n_cands: int, rule: AllowedRule, n_seats: int, *, seed: int
+) -> ProfileScores:
+    """Score a BT profile with the same draws in the single-folder and batch collectors.
 
-    return scores
+    Args:
+        path (Path): Sample in a two-bloc profile directory.
+        n_cands (int): Candidate count encoded in the directory name.
+        rule (AllowedRule): Voting rule or random baseline.
+        n_seats (int): Committee size.
+        seed (int): Base seed for the experiment.
+
+    Returns:
+        ProfileScores: The two IIA and two UM scores for the sample.
+
+    Raises:
+        ValueError: The profile disagrees with its folder or violates the BT assumptions.
+    """
+    profile = load_rank_profile(path)
+    if len(profile.candidates) != n_cands:
+        raise ValueError(f"Candidate count does not match the BT folder for {path}")
+
+    if rule == "random":
+        seed = task_seed(
+            path.parent.parent.name, path.parent.name, path.stem, rule, n_seats, seed=seed
+        )
+
+    return score_profile(profile, rule, n_seats, seed=seed)
 
 
 def write_scores(output_file: Path, scores: list[float]) -> None:
@@ -357,7 +345,7 @@ def execute_collection(plan: CollectionPlan, *, n_jobs: int, seed: int) -> int:
     Args:
         plan (CollectionPlan): Pending tasks and output progress, updated as batches complete.
         n_jobs (int): Number of parallel workers.
-        seed (int): Base seed for independent profile and metric streams.
+        seed (int): Base seed for independent profile streams.
 
     Returns:
         int: Number of result files published, including outputs for empty profile folders.
