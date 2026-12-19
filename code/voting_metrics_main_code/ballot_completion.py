@@ -1,7 +1,9 @@
 """Prepare ranked ballots for positional scoring and rules that require complete orders."""
 
-from votekit import RankBallot, RankProfile
-from votekit.pref_profile import CleanedRankProfile
+import numpy as np
+from votekit import RankProfile
+from votekit.constants import END_OF_RANKING_SET
+from votekit.pref_profile.profile_matrix import RankMatrix
 
 
 def complete_profile(profile: RankProfile, *, group: bool = False) -> RankProfile:
@@ -24,43 +26,51 @@ def complete_profile(profile: RankProfile, *, group: bool = False) -> RankProfil
         ValueError: A ballot repeats a candidate or no weight is positive.
     """
     if group and profile.max_ranking_length:
-        if isinstance(profile, CleanedRankProfile):
-            # Grouping discards the source row indices tracked by a cleaned profile.
-            profile = RankProfile(
-                df=profile.to_df(),
-                candidates=profile.candidates,
-                max_ranking_length=profile.max_ranking_length,
-            )
+        # Work once per distinct ranking. A shallow copy drops the source indices tracked
+        # by CleanedRankProfile, which no longer identify individual rows after grouping.
+        profile = profile.copy().group_ballots()
 
-        profile = profile.group_ballots()
-
-    candidates = frozenset(profile.candidates)
-    ballots = []
-    for ballot in profile.ballots:
-        if ballot.weight == 0:
-            continue
-
-        ranks = tuple(tier for tier in ballot.ranking or () if tier)
-        omitted = candidates.difference(*ranks)
-        if sum(map(len, ranks)) + len(omitted) != len(candidates):
-            raise ValueError("A candidate appears in more than one ballot rank.")
-
-        if omitted:
-            ranks = (*ranks, omitted)
-
-        if ranks != ballot.ranking:
-            ballot = RankBallot(ranking=ranks, weight=ballot.weight, voter_set=ballot.voter_set)
-
-        ballots.append(ballot)
-
-    if not ballots:
+    matrix = profile.to_matrix()
+    weights = matrix.voter_weight_data.weights
+    if not (weights > 0).any():
         raise ValueError("Voting rules require positive ballot weight.")
 
-    if profile.max_ranking_length == len(candidates) and tuple(ballots) == profile.ballots:
+    # Most simulated profiles already consist of complete permutations.
+    ranks = matrix.rankings
+    if (
+        ranks.shape[1] == len(profile.candidates)
+        and (weights > 0).all()
+        and (ranks >= 0).all()
+        and not matrix.has_ties().any()
+        and (np.diff(np.sort(ranks, axis=1), axis=1) > 0).all()
+    ):
         return profile
 
-    completed = RankProfile(
-        ballots=ballots, candidates=profile.candidates, max_ranking_length=len(candidates)
-    )
     # An implicit bottom rank and an explicit one can coincide only after completion.
-    return completed.group_ballots() if group else completed
+    return profile.transform(_CompleteBallots(), group_ballots=group)
+
+
+class _CompleteBallots:
+    """Append one rank containing the candidates missing from each weak ballot."""
+
+    def transform_matrix(self, matrix: RankMatrix, rng: np.random.Generator) -> RankMatrix:
+        """Preserve voter sets and weights while giving every candidate a position."""
+        matrix = matrix.apply_mask(matrix.voter_weight_data.weights > 0)
+        candidates = frozenset(matrix.candidates)
+        ranks = np.full((len(matrix), len(candidates)), END_OF_RANKING_SET, dtype=object)
+        for index in range(len(matrix)):
+            tiers = tuple(tier for tier in matrix.get_ranking(index) if tier)
+            omitted = candidates.difference(*tiers)
+            if sum(map(len, tiers)) + len(omitted) != len(candidates):
+                raise ValueError("A candidate appears in more than one ballot rank.")
+
+            ranks[index, : len(tiers)] = tiers
+            if omitted:
+                ranks[index, len(tiers)] = omitted
+
+        return RankMatrix.from_array(
+            ranks,
+            voter_weight_data=matrix.voter_weight_data,
+            ranking_columns=[f"Ranking_{i + 1}" for i in range(len(candidates))],
+            candidates=matrix.candidates,
+        )

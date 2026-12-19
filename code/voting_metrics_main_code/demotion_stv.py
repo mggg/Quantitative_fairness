@@ -5,6 +5,7 @@ from typing import cast
 import numpy as np
 from numpy.typing import NDArray
 from votekit import RankBallot, RankProfile
+from votekit.constants import EMPTY_SET_ID
 from votekit.elections import FastSTV
 from votekit.elections.election_types.ranking.stv.numpy_stv_base import (
     DefaultPlay,
@@ -34,14 +35,14 @@ def _unanimous_tail(profile: RankProfile) -> tuple[Candidate, ...]:
         tuple[Candidate, ...]: Candidates from most to least preferred within the shared sequence.
             An empty tuple means there is no unanimous strict last choice.
     """
-    rankings = [ballot.ranking or () for ballot in profile.ballots]
-
+    matrix = profile.to_matrix()
+    rows = np.arange(len(matrix))
+    lengths = matrix.ballot_lengths()
     bottom_up = []
-    for tiers in zip(*(reversed(ranking) for ranking in rankings)):
-        last = tiers[0]
-        if len(last) != 1 or any(tier != last for tier in tiers):
-            break
-        if len(bottom_up) == len(profile.candidates) - 1:
+    for offset in range(1, min(lengths.min() + 1, len(profile.candidates))):
+        ids = matrix.rankings[rows, lengths - offset]
+        last = matrix.get_cand_set_from_id(ids[0])
+        if len(last) != 1 or not (ids == ids[0]).all():
             break
         bottom_up.append(next(iter(last)))
 
@@ -119,26 +120,19 @@ class DemotionSTV(FastSTV):
         """
         active = sort_candidates(set(pf.candidates).difference(self._tail))
         self.candidates = [*active, *self._tail]
+        matrix = pf.to_matrix()
         blank = NumpySTVSentinel.BLANK_RANKING.value
-        ballots = pf.ballots
-        transfers = np.full((len(ballots), len(active) + 1), blank, dtype=np.int8)
-        weights = np.array([float(ballot.weight) for ballot in ballots])
+        transfers = np.full((len(matrix), len(active) + 1), blank, dtype=np.int8)
+        weights = matrix.voter_weight_data.weights.astype(float)
         if len(active) < self.n_seats:
             return transfers, weights
 
-        indices = {candidate: i for i, candidate in enumerate(active)}
-        for row, ballot in enumerate(ballots):
-            ranks = ballot.ranking or ()
-            if self._tail:
-                ranks = ranks[: -len(self._tail)]
-
-            for position, tier in enumerate(ranks):
-                if len(tier) > 1:
-                    if position < len(ranks) - 1:
-                        raise ValueError("STV cannot transfer through an interior tied rank.")
-                    break
-
-                transfers[row, position] = indices[next(iter(tier))]
+        indices = {frozenset({candidate}): i for i, candidate in enumerate(active)}
+        lookup = np.array([indices.get(tier, blank) for tier in matrix.cand_sets], dtype=np.int8)
+        transfers[:, :-1] = lookup[matrix.rankings[:, : len(active)] - EMPTY_SET_ID]
+        last_active = matrix.ballot_lengths() - len(self._tail) - 1
+        if np.any((transfers[:, :-1] == blank) & (np.arange(len(active)) < last_active[:, None])):
+            raise ValueError("STV cannot transfer through an interior tied rank.")
 
         return transfers, weights
 

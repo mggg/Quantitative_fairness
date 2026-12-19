@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from math import comb, fsum
 from random import Random
 
-from votekit import RankBallot, RankProfile
+import numpy as np
+from votekit import RankProfile
+from votekit.constants import EMPTY_SET_ID, END_OF_RANKING_ID
+from votekit.pref_profile.profile_matrix import RankMatrix
 from votekit.types import Candidate
 from votekit.utils import score_dict_from_score_vector
 from votekit.utils import sort_candidates_pseudo_lexicographically as sort_candidates
@@ -121,20 +124,54 @@ def _demote_candidate(profile: RankProfile, candidate: Candidate) -> RankProfile
         RankProfile: Ballots with the candidate alone in last place. Weights, voter sets, and the
             full candidate set are preserved.
     """
-    last = frozenset({candidate})
+    return profile.transform(_DemoteCandidate(candidate), group_ballots=False)
 
-    ballots = []
-    for ballot in profile.ballots:
-        ranks = [tier - last for tier in ballot.ranking or () if tier != last]
-        ranks.append(last)
 
-        ballots.append(
-            RankBallot(ranking=tuple(ranks), weight=ballot.weight, voter_set=ballot.voter_set)
+@dataclass(frozen=True)
+class _DemoteCandidate:
+    candidate: Candidate
+
+    def transform_matrix(self, matrix: RankMatrix, rng: np.random.Generator) -> RankMatrix:
+        """Move the candidate to the end without changing any other pairwise comparison.
+
+        Removing a singleton closes a gap. Removing one member of a tie leaves the rank in
+        place, so that ballot gains a rank. Both fit in the completed matrix because its width
+        counts candidates, including every member of a tie.
+        """
+        last = frozenset({self.candidate})
+        sets = list(matrix.cand_sets)
+        ids = {tier: i + EMPTY_SET_ID for i, tier in enumerate(sets)}
+        if last not in ids:
+            ids[last] = len(ids) + EMPTY_SET_ID
+            sets.append(last)
+
+        rankings = matrix.rankings
+        moved = np.empty_like(rankings)
+        if not matrix.has_ties().any():
+            moved[:, :-1] = rankings[rankings != ids[last]].reshape(len(matrix), -1)
+            moved[:, -1] = ids[last]
+        else:
+            # Each distinct tier needs to be reduced only once, however often it occurs.
+            lookup = np.full(len(matrix.cand_sets), END_OF_RANKING_ID)
+            for index, tier in enumerate(matrix.cand_sets[2:], start=2):
+                remaining = tier - last
+                if not remaining:
+                    continue
+                if remaining not in ids:
+                    ids[remaining] = len(ids) + EMPTY_SET_ID
+                    sets.append(remaining)
+                lookup[index] = ids[remaining]
+
+            survivors = lookup[rankings - EMPTY_SET_ID]
+            keep = survivors != END_OF_RANKING_ID
+            lengths = keep.sum(axis=1)
+            moved.fill(END_OF_RANKING_ID)
+            moved[np.arange(moved.shape[1]) < lengths[:, None]] = survivors[keep]
+            moved[np.arange(len(matrix)), lengths] = ids[last]
+
+        return RankMatrix(
+            matrix.voter_weight_data, moved, tuple(sets), matrix.ranking_columns, matrix.candidates
         )
-
-    return RankProfile(
-        ballots=ballots, candidates=profile.candidates, max_ranking_length=len(profile.candidates)
-    )
 
 
 def _evaluate_ranking(

@@ -240,9 +240,8 @@ def _extract_ranked_ballot_arrays(
             f"Invalid max_ranking_length: {max_ballot_length}. Must be a positive integer."
         )
 
-    frame = profile.to_df()
-    ranking_columns = [f"Ranking_{position}" for position in range(1, max_ballot_length + 1)]
-    return frame[ranking_columns].to_numpy(), frame["Weight"].to_numpy(dtype=float)
+    matrix = profile.to_matrix()
+    return matrix.get_ranking_array(), matrix.voter_weight_data.weights.astype(float, copy=False)
 
 
 def sigma_UM(

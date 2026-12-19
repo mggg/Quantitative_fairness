@@ -15,15 +15,15 @@ find individual scripts, and run the commands below from the repository root.
 ## Setup and inputs
 
 After following the [README setup instructions](../README.md#quick-start), you can run New York
-and Portland analyses using the supplied CSVs or rebuilt VKPs. Scottish
+and Portland analyses using the supplied VKP profiles. Scottish
 ward files carry seat and party information alongside the ballots, so those analyses still
 load the original election files. For Bradley–Terry (BT) experiments, [generate a seeded
 sample](#generate-a-synthetic-sample) or retrieve the original archive to keep its ballots fixed.
 
 | Dataset  | Input and source                                                                                                                                                                                                                      |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NY       | `data/NY_mayor_cleaned_votekit.csv`, prepared from the [2025 primary CVRs](https://www.vote.nyc/sites/default/files/pdf/election_results/2025/20250624Primary%20Election/rcv/2025_Primary_CVR_2025-07-17.zip)                         |
-| Portland | `data/Portland_D[1-4]_cleaned_votekit.csv`, prepared from the [recorded Portland Postmortem CVRs](https://github.com/mggg/Portland-Postmortem/tree/c5bde0d4f2b30871573b881af0a6a10a3f386925/Restructured%20Repo/CVRs/raw_votekit_csv) |
+| NY       | `data/NY_mayor_cleaned_votekit.vkp`, prepared from the [2025 primary CVRs](https://www.vote.nyc/sites/default/files/pdf/election_results/2025/20250624Primary%20Election/rcv/2025_Primary_CVR_2025-07-17.zip)                         |
+| Portland | `data/Portland_D[1-4]_cleaned_votekit.vkp`, prepared from the [recorded Portland Postmortem CVRs](https://github.com/mggg/Portland-Postmortem/tree/c5bde0d4f2b30871573b881af0a6a10a3f386925/Restructured%20Repo/CVRs/raw_votekit_csv) |
 | Scotland | `data/scot-elex/`, retrieved from [scot-elex](https://github.com/mggg/scot-elex) at the revision pinned by the fetcher                                                                                                                |
 | BT       | `data/preference_profiles/`, extracted from the repository's `data/preference_profiles.tar.xz` archive                                                                                                                                |
 
@@ -40,8 +40,9 @@ creates a new dataset directory and refuses an existing destination. Pass `--des
 want to retrieve the inputs elsewhere.
 
 The BT collector reads archived CSVs directly. Generate new VKP samples in a separate run
-directory so each score array refers to a single sample. For New York and Portland, the
-collectors use a rebuilt VKP when present and otherwise read the supplied CSV.
+directory so each score array refers to a single sample. The New York and Portland VKPs
+preserve the candidate order, ballot order and weights of the original CSVs. The collectors
+fall back to those CSVs when a VKP is absent.
 
 ### Rebuild the cleaned election inputs
 
