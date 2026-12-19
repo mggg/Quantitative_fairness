@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
 
-from voting_metrics_main_code.constants import RULE_ORDER  # noqa: E402
+from voting_metrics_main_code.constants import NON_RANDOM_RULE_ORDER  # noqa: E402
 from voting_metrics_main_code.replication import ROOT  # noqa: E402
 
 
@@ -97,7 +97,7 @@ def build_recipe_commands(args: argparse.Namespace) -> list[list[str]]:
                     *seed,
                     *output,
                 ]
-                for rule in RULE_ORDER
+                for rule in NON_RANDOM_RULE_ORDER
             )
         elif args.dataset == "scottish":
             commands.append(

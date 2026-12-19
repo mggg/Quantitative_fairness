@@ -25,8 +25,8 @@ colors = [BRINK_PINK, RICH_LAVENDER, CADMIUM_ORANGE]
 
 
 metric_to_plot_name = {
-    "sigma_UM": "rho_UM",
-    "sigma_UM_winner_set": "sigma_UM",
+    "ranking_um": "rho_UM",
+    "winner_set_um": "sigma_UM",
 }
 
 # ============================

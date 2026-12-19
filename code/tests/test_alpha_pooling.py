@@ -31,7 +31,7 @@ def test_pooling_keeps_alpha_rule_and_total_size_and_preserves_sources(
             / (f"b_proportion_{proportion}__ALPHA_({alpha_token})__COHESION_(0.70,0.90)")
         )
         _, jobs = build_output_jobs(folder, 3, rule, "lex", output_root=tmp_path)
-        path = next(job.path for job in jobs if job.spec.name == "sigma_IIA")
+        path = next(job.path for job in jobs if job.spec.name == "demotion_iia")
         path.parent.mkdir(parents=True, exist_ok=True)
         scores = [proportion, split[0] / 10]
         path.write_text(json.dumps(scores))
@@ -43,7 +43,7 @@ def test_pooling_keeps_alpha_rule_and_total_size_and_preserves_sources(
         )
 
     source_root = tmp_path / "stats/bt_2_bloc_profile_stats"
-    groups = pooling.pool_metric_scores(source_root, "sigma_IIA", "average", "None", 3, "lex")
+    groups = pooling.pool_metric_scores(source_root, "demotion_iia", "average", "None", 3, "lex")
     assert len(groups) == 8
     for group in groups:
         key = (tuple(group["alpha"]), group["n_cands"], group["rule"])
@@ -57,7 +57,7 @@ def test_pooling_keeps_alpha_rule_and_total_size_and_preserves_sources(
 
     next(iter(originals)).unlink()
     with pytest.raises(ValueError, match="Incomplete or duplicate BT grid"):
-        pooling.pool_metric_scores(source_root, "sigma_IIA", "average", "None", 3, "lex")
+        pooling.pool_metric_scores(source_root, "demotion_iia", "average", "None", 3, "lex")
 
 
 @pytest.mark.parametrize("contents", ["[]", "[true]", "[NaN]", "[0.1, 0.2]"])

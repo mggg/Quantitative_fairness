@@ -20,24 +20,7 @@ from voting_metrics_main_code.constants import (
     BT_CANDIDATE_COMBINATIONS,
     BT_COHESION_COMBINATIONS,
 )
-from voting_metrics_main_code.replication import ROOT, new_data_file, seed_task
-
-
-def sample_preference_interval(candidates: list[str], alpha: float) -> PreferenceInterval:
-    """Draw a preference interval from the task's seeded NumPy stream.
-
-    Args:
-        candidates (list[str]): Candidate names, in the order used for the Dirichlet draw.
-        alpha (float): Positive Dirichlet concentration parameter for every candidate.
-
-    Returns:
-        PreferenceInterval: Candidate support probabilities from the seeded NumPy stream.
-
-    Raises:
-        ValueError: The Dirichlet concentration parameter is nonpositive.
-    """
-    # VoteKit's from_dirichlet creates an unseeded generator on each call.
-    return PreferenceInterval(dict(zip(candidates, np.random.dirichlet([alpha] * len(candidates)))))
+from voting_metrics_main_code.replication import ROOT, new_data_file, task_seed
 
 
 def sample_profile_config(
@@ -51,6 +34,7 @@ def sample_profile_config(
     ab_alpha: float,
     ba_alpha: float,
     bb_alpha: float,
+    rng: np.random.Generator,
 ) -> BlocSlateConfig:
     """Build a two-bloc configuration by sampling its four preference intervals.
 
@@ -68,6 +52,7 @@ def sample_profile_config(
         ab_alpha (float): Dirichlet alpha for A-on-B preferences.
         ba_alpha (float): Dirichlet alpha for B-on-A preferences.
         bb_alpha (float): Dirichlet alpha for B-on-B preferences.
+        rng (np.random.Generator): Shared stream for the four independent interval draws.
 
     Returns:
         BlocSlateConfig: Two-bloc generation settings with sampled preference intervals.
@@ -89,21 +74,25 @@ def sample_profile_config(
         bloc_proportions={"bloc_1": 1 - b_proportion, "bloc_2": b_proportion},
         preference_mapping={
             "bloc_1": {
-                "bloc_1": sample_preference_interval(
+                "bloc_1": PreferenceInterval.from_dirichlet(
+                    numpy_rng=rng,
                     candidates=slate_to_candidates["bloc_1"],
                     alpha=aa_alpha,
                 ),
-                "bloc_2": sample_preference_interval(
+                "bloc_2": PreferenceInterval.from_dirichlet(
+                    numpy_rng=rng,
                     candidates=slate_to_candidates["bloc_2"],
                     alpha=ab_alpha,
                 ),
             },
             "bloc_2": {
-                "bloc_1": sample_preference_interval(
+                "bloc_1": PreferenceInterval.from_dirichlet(
+                    numpy_rng=rng,
                     candidates=slate_to_candidates["bloc_1"],
                     alpha=ba_alpha,
                 ),
-                "bloc_2": sample_preference_interval(
+                "bloc_2": PreferenceInterval.from_dirichlet(
+                    numpy_rng=rng,
                     candidates=slate_to_candidates["bloc_2"],
                     alpha=bb_alpha,
                 ),
@@ -148,7 +137,7 @@ def generate_and_save_profile(
         seed (int, optional): Base seed for independent samples. Defaults to 0.
 
     Raises:
-        FileExistsError: Another process creates a target CSV during generation.
+        FileExistsError: Another process creates a target file during generation.
         ValueError: The profile-generation parameters are invalid.
     """
     profile_root = Path(output_base_dir).resolve()
@@ -160,10 +149,10 @@ def generate_and_save_profile(
     )
     output_dir = profile_root / relative_folder
     utility_dir = utility_root / relative_folder
-    profile_path = output_dir / f"profile_{idx}.csv"
+    profile_path = output_dir / f"profile_{idx}.vkp"
     utility_path = utility_dir / f"profile_{idx}_utilities.csv"
 
-    for path in (profile_path, utility_path):
+    for path in (profile_path, profile_path.with_suffix(".csv"), utility_path):
         if path.exists() or path.is_symlink():
             print(
                 f"Skipping profile/interval pair: {path} exists."
@@ -171,7 +160,7 @@ def generate_and_save_profile(
             )
             return
 
-    seed_task(
+    sample_seed = task_seed(
         n_a_cands,
         n_b_cands,
         n_voters,
@@ -185,7 +174,9 @@ def generate_and_save_profile(
         idx,
         seed=seed,
     )
+    interval_seed, ballot_seed = np.random.SeedSequence(sample_seed).spawn(2)
     config = sample_profile_config(
+        rng=np.random.default_rng(interval_seed),
         n_a_cands=n_a_cands,
         n_b_cands=n_b_cands,
         n_voters=n_voters,
@@ -197,11 +188,13 @@ def generate_and_save_profile(
         ba_alpha=ba_alpha,
         bb_alpha=bb_alpha,
     )
-    profile = bg.slate_bt_profile_generator(config)
+    profile = bg.slate_bt_profile_generator(
+        config, rng_seed=int(ballot_seed.generate_state(1, dtype=np.uint64)[0])
+    )
     assert isinstance(profile, RankProfile)
 
     with new_data_file(profile_path) as profile_file, new_data_file(utility_path) as utility_file:
-        profile.to_csv(profile_file)
+        profile.to_vkp(profile_file)
         config.preference_df.to_csv(utility_file)
 
 
@@ -235,7 +228,7 @@ def main() -> None:
 
     Raises:
         SystemExit: Command-line parsing fails or a count is nonpositive.
-        FileExistsError: Another process creates a target CSV during generation.
+        FileExistsError: Another process creates a target file during generation.
         ValueError: The profile-generation parameters are invalid.
     """
     args = parse_arguments()

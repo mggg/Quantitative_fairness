@@ -138,7 +138,7 @@ def make_bt_M_histograms(
     for bprop in bprop_values:
         paths = find_metric_files(
             bt_stats_root,
-            "sigma_UM",
+            "ranking_um",
             "worst_case",
             "asin",
             n_seats=n_seats,

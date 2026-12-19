@@ -72,7 +72,7 @@ def test_bt_random_results_do_not_depend_on_worker_count_or_resume(tmp_path: Pat
         )
     )
     for index in range(3):
-        profile.to_csv(folder / f"profile_{index}.csv")
+        profile.to_vkp(folder / f"profile_{index}.vkp")
     settings = tmp_path / "settings.txt"
     settings.write_text(str(folder) + "\n")
 

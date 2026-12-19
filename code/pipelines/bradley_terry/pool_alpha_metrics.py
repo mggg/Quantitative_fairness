@@ -10,6 +10,7 @@ from typing import TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from pipelines.bradley_terry._metrics import PRIMARY_METRICS, UMMetric
 from pipelines.bradley_terry.plots._data import find_metric_files
 from voting_metrics_main_code.constants import (
     BT_ALPHA_COMBINATIONS,
@@ -183,16 +184,9 @@ def main(
     output_root = output_root.resolve()
     bt_stats_root = (bt_stats_root or output_root / "stats/bt_2_bloc_profile_stats").resolve()
     stats_root = output_root / "stats/bt_alpha_grouped"
-    selections = (
-        ("sigma_UM", "asin"),
-        ("sigma_UM", "odds"),
-        ("sigma_UM_winner_set", "asin"),
-        ("sigma_UM_winner_set", "odds"),
-        ("sigma_IIA", "None"),
-        ("sigma_IIA_winner_set", "None"),
-    )
-
-    for (metric, interpolation), variant in product(selections, ("average", "worst_case")):
+    for spec in PRIMARY_METRICS:
+        metric, variant = spec.name, spec.variant
+        interpolation = spec.interpolation if isinstance(spec, UMMetric) else "None"
         destination = grouped_scores_path(
             stats_root, metric, variant, interpolation, n_seats, tiebreak
         )
@@ -207,8 +201,6 @@ def main(
             json.dump(groups, output)
 
         print(f"Saved {len(groups)} groups to {destination}")
-
-    print("Subset IIA is excluded: no saved two-bloc scores are available for that metric.")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,6 @@
 """Collect the four primary metrics for two-bloc BT profiles listed in a settings file."""
 
 import ast
-import contextlib
 import json
 import sys
 from collections.abc import Iterator, Sequence
@@ -18,12 +17,25 @@ from votekit import RankProfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from pipelines.bradley_terry._metrics import IIAMetric, MetricSpec, UMMetric, configure_metric
+from pipelines.bradley_terry._metrics import (
+    PRIMARY_METRICS,
+    IIAMetric,
+    MetricSpec,
+    UMMetric,
+    configure_legacy_metric,
+)
+from pipelines.bradley_terry.score_profile import score_profile
 from voting_metrics_main_code.constants import AllowedRule
-from voting_metrics_main_code.replication import ROOT, new_data_file, seed_task
+from voting_metrics_main_code.replication import (
+    ROOT,
+    load_rank_profile,
+    new_data_file,
+    profile_paths,
+    seed_task,
+)
 from voting_metrics_main_code.voting_rules import build_voting_rule
 
-PRIMARY_METRICS: tuple[MetricSpec, ...] = (
+RANDOM_BASELINE: tuple[MetricSpec, ...] = (
     UMMetric("sigma_UM", "worst_case", "asin"),
     UMMetric("sigma_UM_winner_set", "worst_case", "asin"),
     IIAMetric("sigma_IIA", "average"),
@@ -57,7 +69,7 @@ class OutputBatchScores(NamedTuple):
 
 @dataclass
 class OutputProgress:
-    """Scores retain CSV order while parallel batches complete out of order."""
+    """Scores retain sample order while parallel batches complete out of order."""
 
     output_file: Path
     scores: list[float | None]
@@ -112,7 +124,9 @@ def build_output_jobs(
 
     jobs = []
 
-    for spec in PRIMARY_METRICS:
+    if tiebreak != "lex" and election_type != "random":
+        raise ValueError("Demotion IIA requires lexicographic tie breaks.")
+    for spec in RANDOM_BASELINE if election_type == "random" else PRIMARY_METRICS:
         metric = spec.name
         interpolation_type = spec.interpolation if isinstance(spec, UMMetric) else "None"
         basename = (
@@ -135,13 +149,14 @@ def build_output_jobs(
 
 
 def run_profile_batch(task: ProfileBatchTask, *, seed: int = 0) -> tuple[OutputBatchScores, ...]:
-    """Score profiles with independent metric seeds, retaining their original CSV indices.
+    """Score all pending metrics for each profile in its original sample order.
 
-    Task seeds depend on experiment settings and profile identity, not output IDs, worker count,
-    or scheduling. The result groups indexed scores by output ID for ordered publication.
+    One set of demoted elections supplies both demotion scores. The historical
+    random baseline needs independent draws for each metric, seeded by experiment and sample
+    identity so that resuming a subset of the outputs reproduces the same scores.
 
     Args:
-        task (ProfileBatchTask): Indexed CSV paths, election settings, and metric jobs for one
+        task (ProfileBatchTask): Indexed profile paths, election settings, and metric jobs for one
             batch.
         seed (int, optional): Base seed for independent profile and metric streams. Defaults to 0.
 
@@ -149,42 +164,48 @@ def run_profile_batch(task: ProfileBatchTask, *, seed: int = 0) -> tuple[OutputB
         tuple[OutputBatchScores, ...]: Indexed profile scores grouped by output ID.
 
     Raises:
-        FileNotFoundError: A profile CSV does not exist.
+        FileNotFoundError: A profile does not exist.
         ValueError: A voting rule or metric rejects the profile or election settings.
     """
-    with contextlib.redirect_stdout(None):
-        voting_rule = build_voting_rule(task.n_cands, task.election_type, tiebreak=task.tiebreak)
-        metrics = [
-            (
-                job.output_id,
-                configure_metric(
-                    job.spec, task.n_seats, random_rule=task.election_type == "random"
-                ),
-            )
-            for job in task.metrics
-        ]
-        scores: dict[int, list[tuple[int, float]]] = {output_id: [] for output_id, _ in metrics}
+    scores: dict[int, list[tuple[int, float]]] = {job.output_id: [] for job in task.metrics}
+    for index, path in task.profiles:
+        profile = load_rank_profile(path)
+        if len(profile.candidates) != task.n_cands:
+            raise ValueError(f"Candidate count does not match the BT folder for {path}")
 
-        for index, path in task.profiles:
-            profile = RankProfile.from_csv(path)
+        if task.election_type == "random":
+            values = _random_baseline(profile, path, task, seed)
+        else:
+            values = score_profile(profile, task.election_type, task.n_seats)._asdict()
 
-            for output_id, metric in metrics:
-                seed_task(
-                    path.parent.parent.name,
-                    path.parent.name,
-                    path.name,
-                    task.election_type,
-                    task.tiebreak,
-                    task.n_seats,
-                    cast(FunctionType, metric.func).__name__,
-                    metric.keywords,
-                    seed=seed,
-                )
-                scores[output_id].append((index, metric(profile, voting_rule)))
+        for job in task.metrics:
+            scores[job.output_id].append((index, values[job.spec.name]))
 
-    return tuple(
-        OutputBatchScores(output_id, tuple(values)) for output_id, values in scores.items()
-    )
+    return tuple(OutputBatchScores(key, tuple(rows)) for key, rows in scores.items())
+
+
+def _random_baseline(
+    profile: RankProfile, path: Path, task: ProfileBatchTask, seed: int
+) -> dict[str, float]:
+    """Run the historical removal and UM metrics for an explicitly requested random rule."""
+    voting_rule = build_voting_rule(task.n_cands, "random", tiebreak=task.tiebreak)
+    scores = {}
+    for job in task.metrics:
+        metric = configure_legacy_metric(job.spec, task.n_seats, random_rule=True)
+        seed_task(
+            path.parent.parent.name,
+            path.parent.name,
+            path.with_suffix(".csv").name,
+            task.election_type,
+            task.tiebreak,
+            task.n_seats,
+            cast(FunctionType, metric.func).__name__,
+            metric.keywords,
+            seed=seed,
+        )
+        scores[job.spec.name] = metric(profile, voting_rule)
+
+    return scores
 
 
 def write_scores(output_file: Path, scores: list[float]) -> None:
@@ -192,7 +213,7 @@ def write_scores(output_file: Path, scores: list[float]) -> None:
 
     Args:
         output_file (Path): Destination file path.
-        scores (list[float]): Completed metric scores in profile CSV order.
+        scores (list[float]): Completed metric scores in profile order.
 
     Raises:
         FileExistsError: The result file exists and must be moved manually before recomputing.
@@ -212,12 +233,12 @@ def load_profile_folders(settings_file: Path) -> list[Path]:
         settings_file (Path): Text file listing profile directories, one per line.
 
     Returns:
-        list[Path]: Resolved directories containing at least one profile CSV.
+        list[Path]: Resolved directories containing at least one profile.
 
     Raises:
         FileNotFoundError: The settings file does not exist.
         click.ClickException: No profile folders are listed, or a listed folder is missing or has no
-            CSVs.
+            profiles.
     """
     input_folders = list(
         dict.fromkeys(line.strip() for line in settings_file.read_text().splitlines())
@@ -232,7 +253,7 @@ def load_profile_folders(settings_file: Path) -> list[Path]:
         raise click.ClickException("The settings file contains no profile folders.")
 
     for folder in input_folders:
-        if not folder.is_dir() or not any(folder.glob("*.csv")):
+        if not folder.is_dir() or not profile_paths(folder):
             raise click.ClickException(f"Missing or empty profile folder: {folder}")
 
     return input_folders
@@ -250,7 +271,7 @@ def plan_collection(
     """Inspect inputs and plan pending batches without writing results.
 
     Existing outputs are skipped. Empty folders retain an empty output to publish during execution.
-    Profile indices follow sorted CSV paths, regardless of batching or resume order.
+    Profile indices follow sorted profile paths, regardless of batching or resume order.
 
     Args:
         input_folders (Sequence[Path]): Profile directories to inspect in preparation order.
@@ -279,7 +300,7 @@ def plan_collection(
         n_cands, folder_jobs = build_output_jobs(
             folder, n_seats, election_type, tiebreak, output_root=output_root
         )
-        profile_files = sorted(folder.resolve().glob("*.csv"))
+        profile_files = profile_paths(folder.resolve())
         profile_batches = list(batched(enumerate(profile_files), profile_batch_size))
         metric_jobs = []
 
@@ -314,7 +335,7 @@ def plan_collection(
 
 
 def publish_completed_scores(output: OutputProgress) -> None:
-    """Publish only after every batch and every CSV slot has been filled.
+    """Publish only after every batch and every sample slot has been filled.
 
     Args:
         output (OutputProgress): Destination and ordered scores for one metric output.
@@ -406,7 +427,7 @@ def execute_collection(plan: CollectionPlan, *, n_jobs: int, seed: int) -> int:
             "random",
         ]
     ),
-    default="random",
+    default="borda",
     show_default=True,
 )
 @click.option(

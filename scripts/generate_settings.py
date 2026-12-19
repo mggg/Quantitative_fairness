@@ -1,9 +1,12 @@
 """List BT profile folders in stable order using repository-relative paths."""
 
 import argparse
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
+
+from voting_metrics_main_code.replication import ROOT, profile_paths
 
 
 def main() -> None:
@@ -22,7 +25,7 @@ def main() -> None:
     folders = sorted(
         folder.resolve()
         for folder in args.profile_root.glob("*/b_proportion_*")
-        if folder.is_dir() and any(folder.glob("*.csv"))
+        if folder.is_dir() and profile_paths(folder)
     )
     if not folders:
         parser.error(f"No profile folders under {args.profile_root}")

@@ -1,19 +1,6 @@
-"""Metric and interpolation selections used across BT plotting scripts."""
+"""Pair each BT demotion score with the corresponding unanimity score."""
 
-um_metric_list = [
-    "sigma_UM",
-    "sigma_UM_winner_set",
-]
-
-iia_metric_list = [
-    "sigma_IIA",
-    # "sigma_IIA_all_subset",
-    "sigma_IIA_winner_set",
-    # "sigma_IIA_winner_set_all_subset",
-]
-
-interpolation_type_list = [
-    "asin",
-    "odds",
-    "linear",
-]
+UM_BY_IIA = {"demotion_iia": "ranking_um", "demotion_iia_winner_set": "winner_set_um"}
+um_metric_list = list(UM_BY_IIA.values())
+iia_metric_list = list(UM_BY_IIA)
+interpolation_type_list = ["asin"]

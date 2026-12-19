@@ -45,11 +45,10 @@ plotters share to select metric JSONs by voting rule, candidate count, variant, 
 
 ## Bradley–Terry analyses
 
-The BT collector analyzes the two-bloc profile folders listed in `code/config/bt_profiles.txt`. To
-compare alpha settings using saved results, `pool_alpha_metrics.py` groups scores by the full
-alpha tuple and total candidate count, after which the
-[archived alpha plotter](../archive/pipelines/bradley_terry/plots/plot_alpha_boxplots.py) renders
-the distributions. These steps reuse the scores without rerunning elections.
+The BT collector reads the sample folders listed in `code/config/bt_profiles.txt`
+or a list supplied with `--settings-file`. [`score_profile.py`](bradley_terry/score_profile.py)
+runs the demotion and unanimity metrics on complete strict BT ballots.
+The general demotion functions also support weak rankings.
 
 | File                                                                                         | Purpose                                                                        |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -103,7 +102,7 @@ By default, collectors write beneath `stats/` and plotters beneath `plots/`. Set
 keep a run's `stats/`, `plots/`, and `tables/` together elsewhere, with its statistics becoming
 the default plotting inputs. To read saved results from another location, use the relevant
 `--stats-dir`, `--bt-stats-dir`, or `--bootstrap-dir` option. BT plotters also accept `--n-seats`,
-while boost plotting reads the requested CSV unless `--cache-dir` enables content-matched caching.
+while boost plotting reads the requested profile unless `--cache-dir` enables content-matched caching.
 
 Collection preserves existing results, so use a new output directory or move the saved files to
 recompute them. Profile generation similarly skips a sample if either its profile or preference

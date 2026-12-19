@@ -12,11 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from pipelines.bradley_terry.plots._data import find_metric_files, resolve_paired_metric_file
 from pipelines.bradley_terry.plots._metrics import (
+    UM_BY_IIA,
     iia_metric_list,
 )
 from voting_metrics_main_code.constants import (
     ALT_FONT_SIZES,
     DEFAULT_FONT_SIZE,
+    NON_RANDOM_RULE_ORDER,
 )
 from voting_metrics_main_code.constants import (
     RULE_COLORS as rule_color_map,
@@ -66,7 +68,7 @@ def load_paired_metrics(
     iia_data = []
     um_data = []
 
-    um_metric = {"sigma_IIA": "sigma_UM", "sigma_IIA_winner_set": "sigma_UM_winner_set"}[metric]
+    um_metric = UM_BY_IIA[metric]
     for iia_file in all_files:
         um_file = resolve_paired_metric_file(Path(iia_file), um_metric, um_variant, "asin")
         with open(iia_file) as source, um_file.open() as companion:
@@ -112,7 +114,7 @@ def plot_rule_comparison(
         n_seats=n_seats,
     )
 
-    um_type = metric.replace("sigma_IIA", "sigma_UM")
+    um_type = UM_BY_IIA[metric]
     plot_name = (
         f"{plots_dir}/"
         f"{voting_rule}_"
@@ -184,15 +186,7 @@ def main(*, bt_stats_root: Path | None = None, output_root: Path = ROOT, n_seats
     plots_dir.mkdir(parents=True, exist_ok=True)
 
     for metric in iia_metric_list:
-        for voting_rule in [
-            "borda",
-            "stv",
-            "plurality",
-            "2-approval",
-            "3-approval",
-            "ranked-pairs",
-            "random",
-        ]:
+        for voting_rule in NON_RANDOM_RULE_ORDER:
             plot_rule_comparison(
                 metric,
                 voting_rule,

@@ -20,9 +20,14 @@ from voting_metrics_main_code.fairness_metric import (
     sigma_UM_winner_set,
 )
 
-UMMetricName: TypeAlias = Literal["sigma_UM", "sigma_UM_winner_set"]
+UMMetricName: TypeAlias = Literal["sigma_UM", "sigma_UM_winner_set", "ranking_um", "winner_set_um"]
 IIAMetricName: TypeAlias = Literal[
-    "sigma_IIA", "sigma_IIA_all_subset", "sigma_IIA_winner_set", "sigma_IIA_winner_set_all_subset"
+    "demotion_iia",
+    "demotion_iia_winner_set",
+    "sigma_IIA",
+    "sigma_IIA_all_subset",
+    "sigma_IIA_winner_set",
+    "sigma_IIA_winner_set_all_subset",
 ]
 
 
@@ -45,6 +50,13 @@ class IIAMetric:
 
 MetricSpec: TypeAlias = UMMetric | IIAMetric
 
+PRIMARY_METRICS: tuple[MetricSpec, ...] = (
+    UMMetric("ranking_um", "worst_case", "asin"),
+    UMMetric("winner_set_um", "worst_case", "asin"),
+    IIAMetric("demotion_iia", "average"),
+    IIAMetric("demotion_iia_winner_set", "average"),
+)
+
 
 def parse_metric_spec(metric: str, variant: str, interpolation: str) -> MetricSpec:
     """Validate CLI metric settings; IIA ignores the historical interpolation option.
@@ -63,6 +75,14 @@ def parse_metric_spec(metric: str, variant: str, interpolation: str) -> MetricSp
     if variant not in get_args(MetricVariant):
         raise ValueError(f"Unknown metric variant: {variant}")
 
+    for spec in PRIMARY_METRICS:
+        if metric == spec.name:
+            if variant != spec.variant or (
+                isinstance(spec, UMMetric) and interpolation != spec.interpolation
+            ):
+                raise ValueError(f"Expected {spec} for the primary BT analysis.")
+            return spec
+
     if metric in get_args(UMMetricName):
         if interpolation not in get_args(InterpolationType):
             raise ValueError(
@@ -80,7 +100,7 @@ def parse_metric_spec(metric: str, variant: str, interpolation: str) -> MetricSp
     raise ValueError(f"Unknown metric: {metric}")
 
 
-def configure_metric(
+def configure_legacy_metric(
     spec: MetricSpec, n_seats: int, *, random_rule: bool = False
 ) -> partial[float]:
     """Bind metric parameters, using independent random rankings when requested for IIA.
@@ -97,6 +117,9 @@ def configure_metric(
     Returns:
         partial[float]: Configured metric accepting a profile and voting rule.
     """
+    if spec in PRIMARY_METRICS:
+        raise ValueError("Use score_profile for the four primary BT metrics.")
+
     if isinstance(spec, UMMetric):
         metric = sigma_UM if spec.name == "sigma_UM" else sigma_UM_winner_set
         return partial(

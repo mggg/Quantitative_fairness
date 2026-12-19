@@ -6,7 +6,6 @@ import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
 
 import click
 from joblib import Parallel, delayed
@@ -15,9 +14,21 @@ from votekit import RankProfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from pipelines.bradley_terry._metrics import configure_metric, parse_metric_spec
+from pipelines.bradley_terry._metrics import (
+    PRIMARY_METRICS,
+    IIAMetric,
+    configure_legacy_metric,
+    parse_metric_spec,
+)
+from pipelines.bradley_terry.score_profile import score_profile
 from voting_metrics_main_code.constants import AllowedRule, MetricVariant
-from voting_metrics_main_code.replication import ROOT, new_data_file, seed_task
+from voting_metrics_main_code.replication import (
+    ROOT,
+    load_rank_profile,
+    new_data_file,
+    profile_paths,
+    seed_task,
+)
 from voting_metrics_main_code.voting_rules import ElectionConstructor, build_voting_rule
 
 
@@ -31,7 +42,7 @@ def run_score(
     """Load one profile and evaluate its metric with standard output suppressed.
 
     Args:
-        profile_file (str | Path): Path to a preference-profile CSV.
+        profile_file (str | Path): Path to a preference profile.
         metric_function (Callable[[RankProfile, ElectionConstructor], float]): Metric callable
             with seat count and variants already bound.
         voting_rule (ElectionConstructor): Voting rule callable passed to the metric.
@@ -41,14 +52,17 @@ def run_score(
         float: Metric score for the loaded profile.
 
     Raises:
-        FileNotFoundError: The profile CSV does not exist.
+        FileNotFoundError: The profile does not exist.
     """
     profile_path = Path(profile_file)
     seed_task(
-        profile_path.parent.parent.name, profile_path.parent.name, profile_path.name, seed=seed
+        profile_path.parent.parent.name,
+        profile_path.parent.name,
+        profile_path.with_suffix(".csv").name,
+        seed=seed,
     )
     with contextlib.redirect_stdout(None):
-        profile = cast(RankProfile, RankProfile.from_csv(profile_file))
+        profile = load_rank_profile(profile_path)
         score = metric_function(profile, voting_rule)
 
     return score
@@ -133,6 +147,7 @@ def build_output_path(
     "--metric",
     type=click.Choice(
         [
+            *(spec.name for spec in PRIMARY_METRICS),
             "sigma_UM",
             "sigma_UM_winner_set",
             "sigma_IIA",
@@ -220,6 +235,9 @@ def main(
         raise ValueError("Number of seats must be at least 1.")
 
     spec = parse_metric_spec(metric, variant, interpolation_type)
+    if isinstance(spec, IIAMetric):
+        interpolation_type = "None"
+
     n_cands, output_file = build_output_path(
         input_folder,
         n_seats,
@@ -235,19 +253,34 @@ def main(
 
         return
 
-    metric_function = configure_metric(spec, n_seats)
+    profiles = profile_paths(Path(input_folder).resolve())
+    if not profiles:
+        raise click.ClickException("No profiles found.")
 
-    all_csv_profiles = sorted(Path(input_folder).resolve().glob("*.csv"))
+    if spec in PRIMARY_METRICS:
+        if election_type == "random" or tiebreak != "lex":
+            raise click.ClickException(
+                "Primary BT metrics require a deterministic rule and lex ties."
+            )
 
-    voting_rule = build_voting_rule(n_cands, election_type, tiebreak=tiebreak)
+        def score_sample(path: Path) -> float:
+            """Read the selected score from the joint BT calculation."""
+            profile = load_rank_profile(path)
+            if len(profile.candidates) != n_cands:
+                raise ValueError(f"Candidate count does not match the BT folder for {path}")
+            return score_profile(profile, election_type, n_seats)._asdict()[metric]
 
-    with joblib_progress(
-        description=f"Computing scores for metric {metric}", total=len(all_csv_profiles)
-    ):
-        scores = Parallel(n_jobs=n_jobs)(
-            delayed(run_score)(file, metric_function, voting_rule, seed=seed)
-            for file in all_csv_profiles
-        )
+        scores = Parallel(n_jobs=n_jobs)(delayed(score_sample)(path) for path in profiles)
+    else:
+        metric_function = configure_legacy_metric(spec, n_seats)
+        voting_rule = build_voting_rule(n_cands, election_type, tiebreak=tiebreak)
+        with joblib_progress(
+            description=f"Computing scores for metric {metric}", total=len(profiles)
+        ):
+            scores = Parallel(n_jobs=n_jobs)(
+                delayed(run_score)(file, metric_function, voting_rule, seed=seed)
+                for file in profiles
+            )
 
     with new_data_file(output_file) as temporary_file, temporary_file.open("w") as scores_file:
         json.dump(scores, scores_file)

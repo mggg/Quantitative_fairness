@@ -15,8 +15,10 @@ find individual scripts, and run the commands below from the repository root.
 ## Setup and inputs
 
 After following the [README setup instructions](../README.md#quick-start), you can run New York
-and Portland analyses using the cleaned CSVs included in `data/`. Scotland and Bradley–Terry (BT)
-require additional downloads. The inputs and their sources are listed below.
+and Portland analyses using the supplied CSVs or rebuilt VKPs. Scottish
+ward files carry seat and party information alongside the ballots, so those analyses still
+load the original election files. For Bradley–Terry (BT) experiments, [generate a seeded
+sample](#generate-a-synthetic-sample) or retrieve the original archive to keep its ballots fixed.
 
 | Dataset  | Input and source                                                                                                                                                                                                                      |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,8 +39,9 @@ The BT archive is about 1.96 GB compressed, so allow for the download and extrac
 creates a new dataset directory and refuses an existing destination. Pass `--destination` if you
 want to retrieve the inputs elsewhere.
 
-The supplied New York and Portland CSVs are ready for analysis. To rebuild them from their source
-records, follow [the cleaning instructions](#rebuild-the-cleaned-election-inputs) below.
+The BT collector reads archived CSVs directly. Generate new VKP samples in a separate run
+directory so each score array refers to a single sample. For New York and Portland, the
+collectors use a rebuilt VKP when present and otherwise read the supplied CSV.
 
 ### Rebuild the cleaned election inputs
 
@@ -120,7 +123,7 @@ statistics and writes the figures into a separate run directory:
 
 ```sh
 uv run --locked python code/pipelines/bradley_terry/plots/plot_um_iia_scatter.py \
-  --bt-stats-dir stats/bt_2_bloc_profile_stats \
+  --bt-stats-dir results/bt-run/stats/bt_2_bloc_profile_stats \
   --output-dir results/figure-review
 ```
 
@@ -132,18 +135,20 @@ bootstrap summaries, and settings files are overwritten on repeat runs.
 
 ## Metrics and reproducibility
 
-The main recipes measure unanimity and majoritarianism (UM) and independence of irrelevant
-alternatives (IIA) for both rankings and winner sets. UM combines worst-case aggregation with
-arcsin interpolation, while IIA averages over single-candidate removals. When reading the results,
-note the naming difference between the paper and code: the paper uses rho for ranking metrics and
-sigma for winner-set metrics, whereas the code calls the ranking metrics `sigma_UM` and
-`sigma_IIA` and adds `_winner_set` for winner-set metrics.
+The BT recipe computes `ranking_um` and `winner_set_um` with worst-case aggregation and
+arcsine interpolation. For `demotion_iia` and `demotion_iia_winner_set`, each voter moves
+one candidate strictly below all others. The rule fills the same number of seats, then
+the comparison excludes that candidate from both rankings. The two scores average pairwise
+agreement and retention of surviving winners across demotions.
 
-Seat counts follow the observed elections: one for New York, three for Portland, and the count
-specified in each Scottish input. BT defaults to three seats, adjustable with `--n-seats`. New
-York, Portland, and BT use lexicographic tie-breaking, while Scotland collects both lexicographic
-and random variants. Alongside the six rules evaluated in New York and Portland, the Scottish and
-BT recipes also include a random voting rule.
+BT uses three seats by default and six deterministic rules with lexicographic ties. Change the
+committee size with `--n-seats`. The separate random baseline uses the historical removal
+metrics. Its scores and the repository's older `sigma_*` results cannot be substituted for
+the new demotion outputs.
+
+New York, Portland and Scotland retain their removal-based IIA statistics. New York elects one
+candidate and Portland elects three per district. Both use lexicographic tie breaks. Scotland
+uses the seat count in each ward file and includes a random rule and random tie breaks.
 
 Random streams are seeded from the base seed and stable task identifiers, so changing the worker
 count or resume order does not change them during BT collection and profile generation. The
@@ -178,27 +183,16 @@ the overlay plotter.
 
 ### BT alpha distributions
 
-Alpha comparisons use metric configurations beyond those computed by the main recipe. Once you
-have the inputs described in the
-[BT sensitivity plot guide](../code/archive/pipelines/bradley_terry/README.md), pool the saved
-two-bloc scores and render the distributions:
+After collecting the complete grid, pool each of the four metrics with
 
 ```sh
-uv run --locked python code/pipelines/bradley_terry/pool_alpha_metrics.py
-uv run --locked python code/archive/pipelines/bradley_terry/plots/plot_alpha_boxplots.py --variant worst_case
-uv run --locked python code/archive/pipelines/bradley_terry/plots/plot_alpha_boxplots.py --variant average
+uv run --locked python code/pipelines/bradley_terry/pool_alpha_metrics.py --output-dir results/bt-run
 ```
 
-Pooling writes to `stats/bt_alpha_grouped/3_seats/`, with each group fixing the full
-four-component alpha setting, total candidate count (8 or 10), and voting rule (Borda, STV, or
-plurality). Within a group, raw scores are concatenated across candidate splits, bloc proportions,
-and cohesion settings, so the resulting distributions compare alpha settings across the pooled
-experiment grid. The pooler rejects incomplete grids, empty arrays, and unequal profile counts.
-
-By default, the plotter writes to `code/archive/plots/bt_plots/alpha_boxplots/`. To keep both the
-pooled scores and figures in a separate run, pass
-`--bt-stats-dir stats/bt_2_bloc_profile_stats --output-dir results/alpha` to pooling, then
-`--stats-dir results/alpha/stats --output-dir results/alpha` to plotting.
+Each group in `stats/bt_alpha_grouped/3_seats/` fixes the four alpha parameters, total candidate
+count and rule (Borda, STV or plurality). The pooler checks that every split, bloc proportion and
+cohesion setting is present and has the same sample count. The archived boxplots use the earlier
+removal metrics.
 
 ### BT proportionality
 
@@ -247,8 +241,8 @@ seeded random stream and checks the stability of the score and partition across 
 trials. These trials measure empirical stability without establishing global optimality.
 
 When repeatedly editing boost figures, pass `--cache-dir results/boost-cache` to reuse computed
-matrices. A cached matrix is used only when the input CSV contents, ordered focus candidates, and
-VoteKit version match; without caching, the plotter computes it from the selected CSV each time.
+matrices. A cached matrix is used only when the input profile contents, ordered focus candidates, and
+VoteKit version match; without caching, the plotter computes it from the selected profile each time.
 
 ## Generate a synthetic sample
 
@@ -257,18 +251,23 @@ files, then create a folder list for the collector. The following commands compl
 and save the metric results beneath the same run root:
 
 ```sh
-PYTHONHASHSEED=0 uv run --locked python code/pipelines/bradley_terry/generate_profiles.py \
-  --output-dir results/new-sample --seed 0 --n-jobs 4
+uv run --locked python code/pipelines/bradley_terry/generate_profiles.py \
+  --output-dir results/generated/new-sample --seed 0 --n-jobs 16
 uv run --locked python scripts/generate_settings.py \
-  --profile-root results/new-sample/data/preference_profiles \
-  --output code/config/new-sample-profiles.txt
-./scripts/run_bt_pipeline.sh --settings-file code/config/new-sample-profiles.txt \
-  --output-dir results/new-sample --seed 0 --n-jobs 4
+  --profile-root results/generated/new-sample/data/preference_profiles \
+  --output results/generated/new-sample/profiles.txt
+./scripts/run_bt_pipeline.sh --settings-file results/generated/new-sample/profiles.txt \
+  --output-dir results/generated/new-sample --seed 0 --n-jobs 16
 ```
 
-The generator uses the experiment grid in `code/voting_metrics_main_code/constants.py` and skips a
-sample if either its profile or paired interval file exists. To regenerate that sample, move both
-files before rerunning generation.
+The default grid has 840 settings, 100 independent samples per setting and 15,000 voters per
+sample. Each sample's parameters, index and base seed determine separate streams for VoteKit's
+Dirichlet draws and ballot generator. Each VKP in `data/preference_profiles/` has a matching
+utility CSV in `data/preference_dfs/`.
+
+Choose a fresh run directory when changing seeds. The generator skips a sample if either file
+exists, and the collector skips previously published score arrays. To try a smaller experiment,
+add `--n-samples 1` to the generation command and use a separate directory for the full run.
 
 The collector reads `code/config/bt_profiles.txt` unless `--settings-file` selects another list,
 as in the example above. Folder paths in either list may be absolute or relative to the repository

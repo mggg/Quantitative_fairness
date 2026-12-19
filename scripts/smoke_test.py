@@ -1,4 +1,4 @@
-"""Check CSV loading, all four BT metrics, and JSON output on a tiny unanimous election."""
+"""Check VKP loading, all four BT metrics, and JSON output on a tiny unanimous election."""
 
 import json
 import os
@@ -29,7 +29,7 @@ def main() -> None:
         profile = RankProfile(
             ballots=(RankBallot(ranking=tuple(frozenset({c}) for c in "ABCD"), weight=10),)
         )
-        profile.to_csv(folder / "profile_0.csv")
+        profile.to_vkp(folder / "profile_0.vkp")
         settings = work / "settings.txt"
         settings.write_text(str(folder) + "\n")
         env = {**os.environ, "PYTHONHASHSEED": "0"}

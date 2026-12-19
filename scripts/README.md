@@ -71,7 +71,7 @@ uv run --locked python scripts/export_tables.py portland
 
 To check the installation without downloading research inputs, run
 [`smoke_test.py`](smoke_test.py). It creates a tiny unanimous election in a temporary directory,
-saves and reloads its CSV, and runs the BT collector with Borda and two seats. All four metric
+saves and reloads its VKP, and runs the BT collector with Borda and two seats. All four metric
 JSONs must contain the expected score of 1.0.
 
 ```sh
