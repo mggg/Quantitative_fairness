@@ -9,8 +9,8 @@ the repository root after preparing the environment with `uv sync --locked`.
 ## Dataset runners
 
 The shell runners select a dataset and pass your options to `replicate.py`, which executes the
-workflow's commands in order. Alongside the primary analyses listed below,
-additional analyses are available individually through the pipeline index.
+workflow's commands in order. Alongside the primary analyses listed below, additional analyses are
+available individually through the pipeline index.
 
 | Script                                                 | Purpose                                                                         |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
@@ -33,11 +33,12 @@ By default, `--mode all` collects scores and then produces figures and tables. U
 for collection alone, or `--mode figures` to rebuild figures and tables from saved scores.
 Portland's optional `--diagnostics` also runs the clustering searches.
 
-To keep a run's outputs together, use `--output-dir` to choose the root for its `stats/`, `plots/`,
-and `tables/` directories. That root defaults to the repository and supplies the statistics for
-figures mode unless you select another source with `--stats-dir` or BT's `--bt-stats-dir`.
-Collectors preserve existing results, whereas figures and exported tables may be overwritten.
-Use a new output directory or move the saved results manually when you want to recompute them.
+To keep a run's outputs together, use `--output-dir` to choose the root for its `stats/`,
+`plots/`, and `tables/` directories. That root defaults to the repository and supplies the
+statistics for figures mode unless you select another source with `--stats-dir` or BT's
+`--bt-stats-dir`. Collectors preserve existing results, whereas figures and exported tables may be
+overwritten. Use a new output directory or move the saved results manually when you want to
+recompute them.
 
 For BT, `--settings-file` selects the list of profile folders to analyze. Without it, the runner
 uses `code/config/bt_profiles.txt`.
@@ -47,9 +48,10 @@ uses `code/config/bt_profiles.txt`.
 The optional Scottish and BT inputs are prepared by [`fetch_data.py`](fetch_data.py). For
 Scotland, it clones the election dataset at the revision recorded in the script into
 `data/scot-elex/`. For BT, it extracts `data/preference_profiles.tar.xz` to
-`data/preference_profiles/`, or prints the required retrieval command if the archive is still a
-Git LFS pointer. Both operations require a new destination, which you can choose with
-`--destination` if you want the inputs outside the default location.
+`data/preference_profiles/` and `data/preference_dfs.tar.xz` to `data/preference_dfs/`, or prints
+the required retrieval command if either archive is still a Git LFS pointer. Both operations
+require new destinations, which you can redirect with `--destination` if you want the inputs
+outside the default location.
 
 Once the BT profiles are available, [`generate_settings.py`](generate_settings.py) creates a
 sorted folder list for the collector. It reads `data/preference_profiles/` by default, or the

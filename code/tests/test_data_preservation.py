@@ -1,6 +1,7 @@
 """Check that protected writes preserve existing data and never publish partial results."""
 
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -71,3 +72,28 @@ def test_failed_scottish_checkout_leaves_no_partial_dataset(
         fetch_data.fetch_scottish_data(destination)
 
     assert not list(tmp_path.iterdir())
+
+
+def test_extract_profiles_accepts_vkp_and_extracts_preference_dfs(tmp_path: Path) -> None:
+    source = tmp_path / "src"
+    sample_profile = source / "preference_profiles/04_04/setting/profile_0.vkp"
+    sample_utility = source / "preference_dfs/04_04/setting/profile_0_utilities.csv"
+    sample_profile.parent.mkdir(parents=True)
+    sample_utility.parent.mkdir(parents=True)
+    sample_profile.write_bytes(b"vkp-bytes")
+    sample_utility.write_text(",A1\nbloc_1,1.0\n")
+
+    profiles_archive = tmp_path / "preference_profiles.tar.xz"
+    dfs_archive = tmp_path / "preference_dfs.tar.xz"
+    with tarfile.open(profiles_archive, "w:xz") as handle:
+        handle.add(source / "preference_profiles", arcname="preference_profiles")
+    with tarfile.open(dfs_archive, "w:xz") as handle:
+        handle.add(source / "preference_dfs", arcname="preference_dfs")
+
+    out_profiles = tmp_path / "out/preference_profiles"
+    out_dfs = tmp_path / "out/preference_dfs"
+    fetch_data.extract_profiles(profiles_archive, out_profiles)
+    fetch_data.extract_preference_dfs(dfs_archive, out_dfs)
+
+    assert (out_profiles / "04_04/setting/profile_0.vkp").read_bytes() == b"vkp-bytes"
+    assert (out_dfs / "04_04/setting/profile_0_utilities.csv").read_text() == ",A1\nbloc_1,1.0\n"

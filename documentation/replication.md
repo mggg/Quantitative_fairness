@@ -25,24 +25,25 @@ retrieve the original archive to keep its ballots fixed.
 | NY       | `data/NY_mayor_cleaned_votekit.vkp`, prepared from the [2025 primary CVRs](https://www.vote.nyc/sites/default/files/pdf/election_results/2025/20250624Primary%20Election/rcv/2025_Primary_CVR_2025-07-17.zip)                         |
 | Portland | `data/Portland_D[1-4]_cleaned_votekit.vkp`, prepared from the [recorded Portland Postmortem CVRs](https://github.com/mggg/Portland-Postmortem/tree/c5bde0d4f2b30871573b881af0a6a10a3f386925/Restructured%20Repo/CVRs/raw_votekit_csv) |
 | Scotland | `data/scot-elex/`, retrieved from [scot-elex](https://github.com/mggg/scot-elex) at the revision pinned by the fetcher                                                                                                                |
-| BT       | `data/preference_profiles/`, extracted from the repository's `data/preference_profiles.tar.xz` archive                                                                                                                                |
+| BT       | `data/preference_profiles/` and `data/preference_dfs/`, extracted from the repository's `data/preference_profiles.tar.xz` and `data/preference_dfs.tar.xz` archives                                                                   |
 
-To retrieve the Scottish dataset and extract the BT profiles, run:
+To retrieve the Scottish dataset and extract the BT profiles and utility tables, run:
 
 ```sh
 uv run --locked python scripts/fetch_data.py scottish
-git lfs pull --include=data/preference_profiles.tar.xz
+git lfs pull --include=data/preference_profiles.tar.xz,data/preference_dfs.tar.xz
 uv run --locked python scripts/fetch_data.py bt
 ```
 
-The BT archive is about 1.96 GB compressed, so allow for the download and extraction. Each fetch
-creates a new dataset directory and refuses an existing destination. Pass `--destination` if you
-want to retrieve the inputs elsewhere.
+The BT archives total about 2.04 GB compressed (2.02 GB of VKP profiles and 14 MB of paired
+utility CSVs), so allow for the download and extraction. Each fetch creates new dataset
+directories and refuses an existing destination. Pass `--destination` if you want to retrieve the
+inputs elsewhere.
 
-The BT collector reads archived CSVs directly. Generate new VKP samples in a separate run
-directory so each score array refers to a single sample. The New York and Portland VKPs preserve
-the candidate order, ballot order and weights of the original CSVs. The collectors fall back to
-those CSVs when a VKP is absent.
+The BT collector reads the archived VKP profiles (or legacy CSV profiles when present). Generate
+new VKP samples in a separate run directory so each score array refers to a single sample. The New
+York and Portland VKPs preserve the candidate order, ballot order and weights of the original
+CSVs. The collectors fall back to those CSVs when a VKP is absent.
 
 ### Rebuild the cleaned election inputs
 
@@ -211,8 +212,8 @@ removal metrics.
 ### BT proportionality
 
 Proportionality calculations need matching `preference_dfs` utility files alongside the
-`preference_profiles` directory, so the supplied profile archive alone is insufficient. Once both
-inputs are available, use
+`preference_profiles` directory; both are extracted by `scripts/fetch_data.py bt` once the LFS
+archives are pulled. Once both inputs are available, use
 [`compute_proportionality.py`](../code/pipelines/bradley_terry/compute_proportionality.py) to
 collect the statistics and
 [`plot_proportionality_waterfall.py`](../code/pipelines/bradley_terry/plots/plot_proportionality_waterfall.py)

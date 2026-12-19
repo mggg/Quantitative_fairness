@@ -9,4 +9,5 @@ preference_profiles.zip
 
 # DO NOT IGNORE
 !*votekit.csv
+!preference_dfs.tar.xz
 !.gitignore
