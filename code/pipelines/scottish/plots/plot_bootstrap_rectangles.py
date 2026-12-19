@@ -41,9 +41,7 @@ def plot_rectangles(
             x1 - x0,  # width
             y1 - y0,  # height
             facecolor=color,
-            edgecolor=color,
-            linewidth=2,
-            alpha=1.0,
+            edgecolor="none",
         )
         ax.add_patch(rect)
 
