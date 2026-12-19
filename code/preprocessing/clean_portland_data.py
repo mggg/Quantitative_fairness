@@ -35,7 +35,7 @@ def rebuild_portland_profiles(input_dir: Path | None, output_root: Path) -> None
     for district in range(1, 5):
         filename = f"Portland_D{district}_raw_votekit_format.csv"
         source = str(input_dir / filename) if input_dir else f"{PORTLAND_SOURCE_URL}/{filename}"
-        destination = output_root / "data" / f"Portland_D{district}_cleaned_votekit.csv"
+        destination = output_root / "data" / f"Portland_D{district}_cleaned_votekit.vkp"
 
         with new_data_file(destination) as temporary_file:
             profile = load_ranking_csv(
@@ -46,7 +46,7 @@ def rebuild_portland_profiles(input_dir: Path | None, output_root: Path) -> None
                 ["Uncertified Write In", "overvote"] + [f"Write-in-{i}" for i in range(120, 132)],
                 profile,
             )
-            profile.to_csv(temporary_file)
+            profile.to_vkp(temporary_file)
 
 
 if __name__ == "__main__":

@@ -38,17 +38,18 @@ uv run --locked python scripts/smoke_test.py
 ./scripts/run_ny_pipeline.sh
 ```
 
-The first command installs the dependencies from `uv.lock` into `.venv/` and downloads Python 3.12
+The first command installs the dependencies from `uv.lock` into `.venv/` and downloads Python 3.13
 if needed. On Windows, you will need to launch the New York analysis with
 `uv run --locked python scripts/replicate.py ny`.
 
-The cleaned New York and Portland inputs are included in the repository, so those analyses are
-ready to run after setup. Scotland and Bradley–Terry (BT) need additional downloads, with Git LFS
-required for the BT inputs. Retrieval commands are in the replication guide.
+The lockfile pins
+[VoteKit's VKP branch](https://github.com/mggg/VoteKit/tree/1634b91a4b411fe8d41129b9eb7c539b04dc3944).
+New profiles use VKP. The collectors also read the supplied New York and Portland CSVs directly.
 
-The BT inputs may also be regenerated using the pipeline, but the resulting 84,000 profiles
-take a long time to generate. It is therefore recommended to use the supplied inputs unless you
-want to explore different BT parameters.
+For Bradley–Terry (BT) experiments,
+[generate a seeded sample](documentation/replication.md#generate-a-synthetic-sample) or use the
+historical archive to keep the original ballots fixed. Scotland uses the original ward files. The
+[replication guide](documentation/replication.md#setup-and-inputs) covers both downloads.
 
 To keep a new computation separate from the default outputs beneath the repository root, pass
 `--output-dir results/new-run`. Existing profiles, preference interval dataframes, metric scores,

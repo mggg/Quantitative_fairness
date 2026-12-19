@@ -29,3 +29,4 @@ paper
 .ruff_cache/
 .waterfall_cache/
 /.boost_cache
+/data/*_cleaned_votekit.vkp

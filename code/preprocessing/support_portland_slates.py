@@ -1,12 +1,14 @@
 from pathlib import Path
 
-from votekit.pref_profile import RankProfile
+import sys
 from votekit.utils import score_dict_from_score_vector
 from votekit.elections import FastSTV as STV
 from votekit.elections import RankedPairs
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from voting_metrics_main_code.replication import ROOT, cleaned_profile_path, load_rank_profile
 
 ROUND = 4
 score_vectors = {
@@ -45,12 +47,12 @@ slates = {
 
 for district in range(1, 5):
     print(f"District {district}")
-    profile = RankProfile.from_csv(ROOT / f"data/Portland_D{district}_cleaned_votekit.csv")
+    profile = load_rank_profile(cleaned_profile_path(ROOT / "data", f"Portland_D{district}"))
     slate_1 = slates[f"D{district}"][0]
     slate_2 = slates[f"D{district}"][1]
     election_seat_shares = {}
     for election_str, election in elections.items():
-        election_obj = election(profile, m=3)
+        election_obj = election(profile, n_seats=3)
         winners = [c for c_set in election_obj.get_elected() for c in c_set]
 
         slate_1_seat_share = sum(1 for winner in winners if winner in slate_1) / 3

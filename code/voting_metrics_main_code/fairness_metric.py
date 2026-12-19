@@ -13,6 +13,8 @@ import numpy as np
 from numpy.typing import NDArray
 from votekit import RankProfile
 from votekit.cleaning import remove_and_condense_rank_profile
+from votekit.types import Candidate
+from votekit.utils import sort_candidates_pseudo_lexicographically as sort_candidates
 
 from voting_metrics_main_code.constants import InterpolationType, MetricVariant
 from voting_metrics_main_code.voting_rules import ElectionConstructor, random_candidate_order
@@ -79,25 +81,27 @@ def kendall_tau_distance(list1: Sequence[Hashable], list2: Sequence[Hashable]) -
 
 
 def _resolve_ranking_ties(
-    ranking: Sequence[frozenset[str]],
-) -> tuple[frozenset[str], ...]:
+    ranking: Sequence[frozenset[Candidate]],
+) -> tuple[frozenset[Candidate], ...]:
     """Break each tied rank into lexicographically ordered singleton candidate sets.
 
     Args:
-        ranking (Sequence[frozenset[str]]): Ordered candidate sets, with ties within each set.
+        ranking (Sequence[frozenset[Candidate]]): Ordered candidate sets, with ties within each set.
 
     Returns:
-        tuple[frozenset[str], ...]: Untied ranking preserving the order between the original
+        tuple[frozenset[Candidate], ...]: Untied ranking preserving the order between the original
             ranks.
     """
-    return tuple(frozenset({candidate}) for tied_rank in ranking for candidate in sorted(tied_rank))
+    return tuple(
+        frozenset({candidate}) for tied_rank in ranking for candidate in sort_candidates(tied_rank)
+    )
 
 
 def determine_weighted_ranking_vector_XAB(
     ranking_array: NDArray[np.object_],
     weight_vector: NDArray[np.float64],
-    a: frozenset[str],
-    b: frozenset[str],
+    a: frozenset[Candidate],
+    b: frozenset[Candidate],
 ) -> NDArray[np.float64]:
     """Weight each ballot's support for placing candidate a ahead of candidate b.
 
@@ -109,8 +113,8 @@ def determine_weighted_ranking_vector_XAB(
         ranking_array (NDArray[np.object_]): Ranking cells of shape (n_ballots, n_positions),
             ordered from first to last preference. At least one position is required.
         weight_vector (NDArray[np.float64]): Nonnegative ballot weights of shape (n_ballots,).
-        a (frozenset[str]): Singleton set containing the first candidate.
-        b (frozenset[str]): Singleton set containing the second candidate.
+        a (frozenset[Candidate]): Singleton set containing the first candidate.
+        b (frozenset[Candidate]): Singleton set containing the second candidate.
 
     Returns:
         NDArray[np.float64]: Weighted pairwise support of shape (n_ballots,).
@@ -143,7 +147,7 @@ def number_of_voters(profile: RankProfile, *args: object, **kwargs: object) -> f
     Returns:
         float: Total ballot weight.
     """
-    return float(profile.df["Weight"].sum())
+    return float(profile.total_ballot_wt)
 
 
 # =================================================================================================
@@ -236,11 +240,9 @@ def _extract_ranked_ballot_arrays(
             f"Invalid max_ranking_length: {max_ballot_length}. Must be a positive integer."
         )
 
+    frame = profile.to_df()
     ranking_columns = [f"Ranking_{position}" for position in range(1, max_ballot_length + 1)]
-    ranking_array = profile.df[ranking_columns].to_numpy()
-    weight_vector = profile.df["Weight"].to_numpy()
-
-    return ranking_array, weight_vector
+    return frame[ranking_columns].to_numpy(), frame["Weight"].to_numpy(dtype=float)
 
 
 def sigma_UM(
@@ -285,7 +287,7 @@ def sigma_UM(
 
     interpolation_fn = _select_interpolation(interpolation_type)
 
-    raw_ranking = voting_rule(profile=profile, m=n_seats).get_ranking()
+    raw_ranking = voting_rule(profile=profile, n_seats=n_seats).get_ranking()
     original_ranking = _resolve_ranking_ties(raw_ranking)
 
     ranking_array, weight_vector = _extract_ranked_ballot_arrays(profile)
@@ -348,7 +350,9 @@ def sigma_UM_winner_set(
 
     interpolation_fn = _select_interpolation(interpolation_type)
 
-    original_ranking = _resolve_ranking_ties(voting_rule(profile=profile, m=n_seats).get_ranking())
+    original_ranking = _resolve_ranking_ties(
+        voting_rule(profile=profile, n_seats=n_seats).get_ranking()
+    )
 
     ranking_array, weight_vector = _extract_ranked_ballot_arrays(profile)
     n_voters = weight_vector.sum()
@@ -415,7 +419,7 @@ def sigma_IIA(
         raise ValueError(f"Unknown variant: {variant}. Must be 'average' or 'worst_case'.")
 
     n_candidates = len(profile.candidates)
-    ranking_before_unpacking = voting_rule(profile=profile, m=n_seats).get_ranking()
+    ranking_before_unpacking = voting_rule(profile=profile, n_seats=n_seats).get_ranking()
     original_ranking = _resolve_ranking_ties(ranking_before_unpacking)
     total_kendall_distance = 0
     largest_kendall_distance = 0
@@ -427,7 +431,7 @@ def sigma_IIA(
         ]
 
         voting_ranking_without_cand_before_unpacking = voting_rule(
-            remove_and_condense_rank_profile(candidate, profile), m=n_seats
+            remove_and_condense_rank_profile(candidate, profile), n_seats=n_seats
         ).get_ranking()
         voting_ranking_without_cand = _resolve_ranking_ties(
             voting_ranking_without_cand_before_unpacking
@@ -483,7 +487,7 @@ def sigma_IIA_all_subset(
         raise ValueError(f"Unknown variant: {variant}. Must be 'average' or 'worst_case'.")
 
     n_candidates = len(profile.candidates)
-    ranking_before_unpacking = voting_rule(profile=profile, m=n_seats).get_ranking()
+    ranking_before_unpacking = voting_rule(profile=profile, n_seats=n_seats).get_ranking()
     original_ranking = _resolve_ranking_ties(ranking_before_unpacking)
     total_distance = 0
     largest_distance = 0
@@ -502,7 +506,7 @@ def sigma_IIA_all_subset(
 
             voting_ranking_without_cand_before_unpacking = voting_rule(
                 remove_and_condense_rank_profile(list(candidate_subset), profile),
-                m=min(n_seats, n_candidates - i),
+                n_seats=min(n_seats, n_candidates - i),
             ).get_ranking()
             voting_ranking_without_cand = _resolve_ranking_ties(
                 voting_ranking_without_cand_before_unpacking
@@ -575,7 +579,7 @@ def sigma_IIA_winner_set(
         )
 
     original_winners_set = set(
-        _resolve_ranking_ties(voting_rule(profile=profile, m=n_seats).get_elected())
+        _resolve_ranking_ties(voting_rule(profile=profile, n_seats=n_seats).get_elected())
     )
 
     total_retention = 0
@@ -592,7 +596,7 @@ def sigma_IIA_winner_set(
         new_winner_set = _resolve_ranking_ties(
             voting_rule(
                 remove_and_condense_rank_profile(candidate, profile),
-                m=new_available_seats,
+                n_seats=new_available_seats,
             ).get_elected()
         )
         retention = len(original_winners_set.intersection(new_winner_set)) / new_available_seats
@@ -640,7 +644,7 @@ def sigma_IIA_winner_set_all_subset(
         raise ValueError(f"Unknown variant: {variant}. Must be 'average' or 'worst_case'.")
 
     original_winners_set = set(
-        _resolve_ranking_ties(voting_rule(profile=profile, m=n_seats).get_elected())
+        _resolve_ranking_ties(voting_rule(profile=profile, n_seats=n_seats).get_elected())
     )
 
     full_candidate_set = {frozenset({candidate}) for candidate in profile.candidates}
@@ -679,7 +683,7 @@ def sigma_IIA_winner_set_all_subset(
             new_winner_set = _resolve_ranking_ties(
                 voting_rule(
                     remove_and_condense_rank_profile(list(candidate_subset), profile),
-                    m=new_available_seats,
+                    n_seats=new_available_seats,
                 ).get_elected()
             )
 
@@ -697,8 +701,8 @@ def sigma_IIA_winner_set_all_subset(
 
 
 def _draw_random_profile_ranking(
-    profile: RankProfile, n_seats: int, excluded: Iterable[str] = ()
-) -> tuple[frozenset[str], ...]:
+    profile: RankProfile, n_seats: int, excluded: Iterable[Candidate] = ()
+) -> tuple[frozenset[Candidate], ...]:
     """Draw a random candidate ranking after excluding the supplied candidates.
 
     Candidates receiving votes precede uncast candidates, with each group shuffled separately
@@ -708,10 +712,10 @@ def _draw_random_profile_ranking(
     Args:
         profile (RankProfile): Profile supplying cast and uncast candidate names.
         n_seats (int): Positive number of seats to fill with cast candidates.
-        excluded (Iterable[str], optional): Candidates omitted from the ranking. Defaults to ().
+        excluded (Iterable[Candidate], optional): Candidates omitted from the ranking. Defaults to ().
 
     Returns:
-        tuple[frozenset[str], ...]: Ordered singleton candidate sets.
+        tuple[frozenset[Candidate], ...]: Ordered singleton candidate sets.
 
     Raises:
         ValueError: The seat count is nonpositive or exceeds the remaining cast candidates.

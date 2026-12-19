@@ -13,7 +13,6 @@ from typing import cast
 
 from joblib import Parallel, delayed
 from joblib_progress import joblib_progress
-from votekit import RankProfile
 from votekit.cvr_loaders import load_scottish
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -26,7 +25,7 @@ from voting_metrics_main_code.fairness_metric import (
     sigma_UM,
     sigma_UM_winner_set,
 )
-from voting_metrics_main_code.replication import ROOT, new_data_file, seed_task
+from voting_metrics_main_code.replication import ROOT, load_rank_profile, new_data_file, seed_task
 from voting_metrics_main_code.voting_rules import ElectionConstructor, build_voting_rule
 
 
@@ -39,7 +38,7 @@ def run_score(
     """Compute a metric score for a single profile.
 
     Args:
-        profile_file (str | Path): Path to the profile CSV.
+        profile_file (str | Path): Path to a VoteKit CSV or VKP profile.
         metric_function (FairnessMetric): Metric function to evaluate.
         voting_rule (ElectionConstructor): Voting rule callable.
         n_seats (int): Number of seats to elect.
@@ -48,8 +47,8 @@ def run_score(
         float: The computed metric score.
     """
     with contextlib.redirect_stdout(None):
-        profile = RankProfile.from_csv(profile_file)
-        score = metric_function(cast(RankProfile, profile), voting_rule, n_seats=n_seats)
+        profile = load_rank_profile(Path(profile_file))
+        score = metric_function(profile, voting_rule, n_seats=n_seats)
 
     return score
 

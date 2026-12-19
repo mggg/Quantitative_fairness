@@ -5,7 +5,7 @@ import hashlib
 import sys
 from importlib.metadata import version
 from pathlib import Path
-from typing import Sequence, cast
+from typing import Sequence
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -26,7 +26,7 @@ from pipelines.portland.plots._boost_style import (
     fit_heatmap_canvas,
     set_candidate_labels,
 )
-from voting_metrics_main_code.replication import ROOT
+from voting_metrics_main_code.replication import ROOT, cleaned_profile_path, load_rank_profile
 
 
 def plot_boost(
@@ -179,7 +179,7 @@ def main() -> None:
     Raises:
         SystemExit: Command-line parsing fails or the limit is invalid.
         ValueError: A focus candidate is absent from a selected profile.
-        FileNotFoundError: A selected district profile CSV does not exist.
+        FileNotFoundError: A selected district profile does not exist.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--district", choices=[*FOCUS_CANDIDATES, "all"], default="D3")
@@ -201,7 +201,7 @@ def main() -> None:
     districts = FOCUS_CANDIDATES if args.district == "all" else [args.district]
 
     for district in districts:
-        profile_path = data / f"Portland_{district}_cleaned_votekit.csv"
+        profile_path = cleaned_profile_path(data, f"Portland_{district}")
         matrix_savepath = None
         if args.cache_dir is not None:
             with profile_path.open("rb") as source:
@@ -219,7 +219,7 @@ def main() -> None:
                 FOCUS_CANDIDATES[district], district, matrix=matrix, limit=args.limit
             )
         else:
-            profile = cast(RankProfile, RankProfile.from_csv(profile_path))
+            profile = load_rank_profile(profile_path)
             fig, matrix = plot_boost(
                 FOCUS_CANDIDATES[district],
                 district,

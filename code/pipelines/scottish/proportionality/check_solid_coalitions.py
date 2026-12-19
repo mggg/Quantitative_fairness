@@ -32,10 +32,11 @@ from votekit.cvr_loaders import load_scottish
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from voting_metrics_main_code.constants import AllowedRule
 from voting_metrics_main_code.replication import ROOT
 from voting_metrics_main_code.voting_rules import build_voting_rule
 
-RULES = ["ranked-pairs", "borda", "3-approval", "2-approval", "plurality", "stv"]
+RULES: list[AllowedRule] = ["ranked-pairs", "borda", "3-approval", "2-approval", "plurality", "stv"]
 
 
 def collect_solid_coalitions(profile) -> dict[frozenset, float]:
@@ -153,6 +154,9 @@ def check_election(path: str) -> list[dict]:
     """
     with contextlib.redirect_stdout(None):
         profile, seats, _, cand_to_party, _ = load_scottish(path)
+    year = re.search(r"_(\d{4})_", Path(path).stem)
+    if year is None:
+        raise ValueError(f"Missing election year in {path}")
     n_cands = int(Path(path).parent.name.split("_")[0])
     n = float(profile.total_ballot_wt)
     droop, hare = n / (seats + 1), n / seats
@@ -163,10 +167,10 @@ def check_election(path: str) -> list[dict]:
     for rule in RULES:
         factory = build_voting_rule(n_cands, rule, tiebreak="lex")
         with contextlib.redirect_stdout(None):
-            winners = {c for s in factory(profile, m=seats).get_elected() for c in s}
+            winners = {str(c) for s in factory(profile, n_seats=seats).get_elected() for c in s}
         worst = find_worst_violation(coalitions, winners, droop)
 
-        row = {"election": Path(path).stem, "year": int(re.search(r"_(\d{4})_", Path(path).stem)[1]),
+        row = {"election": Path(path).stem, "year": int(year[1]),
                "seats": seats, "n_cands": n_cands, "rule": rule, "ladder": ladder,
                "violation": worst is not None,
                "violation_l2": find_worst_violation(coalitions, winners, droop, 2) is not None,
@@ -205,7 +209,7 @@ def summarize(df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "scot-elex")
     parser.add_argument("--output", type=Path, default=ROOT / "stats" / "scottish_stats"
                         / "proportionality" / "solid_coalition_results.csv")

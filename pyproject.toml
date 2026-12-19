@@ -3,7 +3,7 @@ name = "Quantitative_fairness"
 version = "0.1.0"
 description = "Replication analyses for Quantitative Relaxations for Arrow's Axioms"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "click>=8.2.1",
     "ipykernel>=6.30.1",
@@ -20,7 +20,7 @@ dependencies = [
     "seaborn>=0.13.2",
     "sortedcontainers>=2.4.0",
     "tqdm>=4.67.1",
-    "votekit>=3.3.0",
+    "votekit",
 ]
 
 [project.optional-dependencies]
@@ -48,3 +48,6 @@ extra-paths = ["code"]
 
 [tool.ty.src]
 exclude = ["code/archive", "code/preprocessing"]
+
+[tool.uv.sources]
+votekit = { git = "https://github.com/mggg/VoteKit.git", rev = "1634b91a4b411fe8d41129b9eb7c539b04dc3944" }

@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from votekit import RankBallot, RankProfile
 from votekit.elections import FastSTV
+from votekit.pref_profile import ProfileError
 from votekit.graphs.pairwise_comparison_graph import pairwise_dict
 
 from voting_metrics_main_code.ballot_completion import complete_profile
@@ -12,10 +13,9 @@ from voting_metrics_main_code.constants import NON_RANDOM_RULE_ORDER
 from voting_metrics_main_code.demotion_iia import (
     _build_ranking_rule,
     _demote_candidate,
-    _preserve_pairwise_margins,
     score_demotion_iia,
 )
-from voting_metrics_main_code.voting_rules import build_voting_rule
+from voting_metrics_main_code.voting_rules import _preserve_pairwise_margins, build_voting_rule
 
 
 def make_ballot(*tiers: str, weight: float = 1) -> RankBallot:
@@ -25,7 +25,7 @@ def make_ballot(*tiers: str, weight: float = 1) -> RankBallot:
 
 def test_demotion_preserves_other_ties_weight_and_voter_identity():
     ballot = RankBallot(ranking=(frozenset("AB"),), weight=1.5, voter_set={"voter"})
-    profile = RankProfile(ballots=[ballot], candidates=tuple("ABCDE"))
+    profile = RankProfile(max_ranking_length=2, ballots=[ballot], candidates=tuple("ABCDE"))
 
     for candidate, tiers in [("A", ["B", "CDE", "A"]), ("E", ["AB", "CD", "E"])]:
         demoted = _demote_candidate(complete_profile(profile), candidate)
@@ -44,6 +44,7 @@ def test_truncation_and_explicit_bottom_tie_have_identical_scores(rule):
         ballots=[make_ballot("A", weight=3), make_ballot("B", "D"), make_ballot("C", weight=2)],
     )
     explicit = RankProfile(
+        max_ranking_length=4,
         candidates=tuple("ABCD"),
         ballots=[
             make_ballot("A", "BCD", weight=3),
@@ -52,6 +53,17 @@ def test_truncation_and_explicit_bottom_tie_have_identical_scores(rule):
         ],
     )
     assert score_demotion_iia(truncated, rule, 2) == score_demotion_iia(explicit, rule, 2)
+
+
+def test_random_demotion_draws_independent_rankings_on_the_full_candidate_set():
+    # Seed 4 draws CADB, then CABD, BCDA, ABCD and CBDA for demotions A through D.
+    # Each demotion reverses one surviving pair. Demoting B or D costs one of two winners.
+    profile = RankProfile(candidates=tuple("DCBA"), ballots=[make_ballot("C", "A")])
+    scores = score_demotion_iia(profile, "random", 2, seed=4)
+
+    assert scores.ranking == pytest.approx(2 / 3)
+    assert scores.winner_set == pytest.approx(3 / 4)
+    assert score_demotion_iia(profile, "random", 2, seed=4) == scores
 
 
 @pytest.mark.parametrize(("seats", "retention"), [(2, 3 / 8), (1, 1 / 3)])
@@ -74,7 +86,7 @@ def test_compare_survivors_of_the_same_seat_election(seats, retention):
 
 
 def test_ranked_pairs_preserves_margins_across_and_within_multiple_ties():
-    profile = RankProfile(ballots=[make_ballot("AD", "BC", "E", weight=2.5)])
+    profile = RankProfile(max_ranking_length=5, ballots=[make_ballot("AD", "BC", "E", weight=2.5)])
     margins = pairwise_dict(_preserve_pairwise_margins(profile))
     tier = {"A": 0, "D": 0, "B": 1, "C": 1, "E": 2}
     for a, b in combinations("ABCDE", 2):
@@ -85,8 +97,8 @@ def test_ranked_pairs_preserves_margins_across_and_within_multiple_ties():
 def rank_demotion_stv(profile: RankProfile, seats: int) -> tuple[str, ...]:
     """Read the strict candidate order from the VoteKit election."""
     rule = build_voting_rule(len(profile.candidates), "stv")
-    ranking = rule(profile=profile, m=seats).get_ranking()
-    return tuple(candidate for tier in ranking for candidate in tier)
+    ranking = rule(profile=profile, n_seats=seats).get_ranking()
+    return tuple(str(candidate) for tier in ranking for candidate in tier)
 
 
 @pytest.mark.parametrize("seats", [0, 4])
@@ -94,7 +106,7 @@ def test_demotion_stv_requires_a_feasible_committee_size(seats):
     profile = RankProfile(ballots=[make_ballot(*"ABC")])
     rule = build_voting_rule(3, "stv")
     with pytest.raises(ValueError, match="seat count"):
-        rule(profile, m=seats)
+        rule(profile, n_seats=seats)
 
 
 def test_stv_breaks_elimination_ties_lexicographically_even_when_first_choices_differ():
@@ -107,19 +119,31 @@ def test_stv_breaks_elimination_ties_lexicographically_even_when_first_choices_d
     )
     # C receives A's two surplus votes and ties D, who started with two first choices.
     rule = build_voting_rule(4, "stv")
-    assert rule(profile, m=3).get_elected() == tuple(map(frozenset, "ABC"))
+    assert rule(profile, n_seats=3).get_elected() == tuple(map(frozenset, "ABC"))
 
 
-def test_stv_passes_random_elimination_ties_to_votekit(monkeypatch):
-    profile = RankProfile(ballots=[make_ballot("ABC")])
-    rule = build_voting_rule(3, "stv", tiebreak="random")
-    monkeypatch.setattr("random.sample", lambda population, k: sorted(population, reverse=True))
-    assert rule(profile).get_elected() == (frozenset("C"),)
+def test_stv_replays_random_elimination_ties_with_the_same_seed():
+    profile = RankProfile(max_ranking_length=3, ballots=[make_ballot("ABC")])
+
+    def draw(seed):
+        rule = build_voting_rule(3, "stv", tiebreak="random", rng_seed=seed)
+        return [rule(profile).get_elected() for _ in range(10)]
+
+    assert draw(7) == draw(7)
+    assert draw(7) != draw(8)
+
+
+def test_stv_rejects_adjacent_ties_above_a_unanimous_last_choice():
+    profile = RankProfile(max_ranking_length=5, ballots=[make_ballot("AB", "CD", "E")])
+    with pytest.raises(ValueError, match="interior tied rank"):
+        rank_demotion_stv(profile, 1)
 
 
 def test_stv_completes_truncated_ballots_before_checking_for_unanimous_last_choices():
     profile = RankProfile(candidates=tuple("ABC"), ballots=[make_ballot("B"), make_ballot("C")])
-    explicit = RankProfile(ballots=[make_ballot("B", "AC"), make_ballot("C", "AB")])
+    explicit = RankProfile(
+        max_ranking_length=3, ballots=[make_ballot("B", "AC"), make_ballot("C", "AB")]
+    )
     rule = build_voting_rule(3, "stv")
     assert rule(profile).get_ranking() == rule(explicit).get_ranking()
 
@@ -148,7 +172,7 @@ def test_stv_stops_eliminating_when_the_unanimous_order_extends_into_the_committ
         ]
     )
     rule = build_voting_rule(5, "stv")
-    election = rule(profile=profile, m=4)
+    election = rule(profile=profile, n_seats=4)
     assert election.get_eliminated() == (frozenset("C"),)
     assert election.get_ranking() == tuple(map(frozenset, "BAEDC"))
     assert election.get_elected() == tuple(map(frozenset, "BAED"))
@@ -159,7 +183,7 @@ def test_stv_eliminating_a_demoted_candidate_exposes_the_original_bottom_tie():
         candidates=tuple("ABCD"), ballots=[make_ballot("A", weight=2), make_ballot("B")]
     )
     demoted = _demote_candidate(complete_profile(profile), "D")
-    election = build_voting_rule(4, "stv")(demoted, m=1)
+    election = build_voting_rule(4, "stv")(demoted, n_seats=1)
 
     assert election.get_eliminated(1) == (frozenset("D"),)
     assert election.get_profile(1).ballots == (
@@ -171,7 +195,7 @@ def test_stv_eliminating_a_demoted_candidate_exposes_the_original_bottom_tie():
 
 def test_stv_eliminates_unanimous_last_choices_before_electing_a_quota_winner():
     profile = RankProfile(ballots=[make_ballot(*"ABDC", weight=7), make_ballot(*"BADC", weight=3)])
-    election = build_voting_rule(4, "stv")(profile, m=1)
+    election = build_voting_rule(4, "stv")(profile, n_seats=1)
 
     assert isinstance(election, FastSTV)
     assert election.threshold == 6
@@ -199,7 +223,7 @@ def test_stv_records_a_demoted_candidate_before_an_ordinary_elimination():
         ],
         candidates=tuple("ABCD"),
     )
-    election = build_voting_rule(4, "stv")(profile, m=1)
+    election = build_voting_rule(4, "stv")(profile, n_seats=1)
     assert election.get_eliminated() == tuple(map(frozenset, "CD"))
     assert election.get_ranking() == tuple(map(frozenset, "BACD"))
     assert election.get_status_df()["Round"].to_dict() == {"A": 3, "B": 3, "C": 2, "D": 1}
@@ -243,12 +267,14 @@ def test_splitting_or_reordering_a_ranking_preserves_stv_seats_and_demotion_scor
 
 
 def test_stv_keeps_zero_vote_continuing_candidates_in_the_final_ranking():
-    profile = RankProfile(ballots=[make_ballot("B", "ACD")])
+    profile = RankProfile(max_ranking_length=4, ballots=[make_ballot("B", "ACD")])
     assert rank_demotion_stv(profile, 1) == tuple("BACD")
 
 
 def test_stv_breaks_elimination_ties_lexicographically_after_all_ballots_exhaust():
-    profile = RankProfile(candidates=tuple("DCBA"), ballots=[make_ballot("ABCD")])
+    profile = RankProfile(
+        max_ranking_length=4, candidates=tuple("DCBA"), ballots=[make_ballot("ABCD")]
+    )
     assert rank_demotion_stv(profile, 2) == tuple("ABCD")
 
 
@@ -287,17 +313,13 @@ def test_incomplete_rule_output_is_rejected():
 
 @pytest.mark.parametrize("weight", [float("nan"), float("inf")])
 def test_invalid_weight_cannot_disappear_when_grouping(weight):
-    profile = RankProfile(ballots=[make_ballot(*"ABC"), make_ballot(*"ABC", weight=weight)])
-    with pytest.raises(ValueError, match="finite ballot weights"):
-        score_demotion_iia(profile, "borda", 1)
+    with pytest.raises(ValueError, match="NaN or infinity"):
+        make_ballot(*"ABC", weight=weight)
 
 
-def test_completion_rejects_overflow_in_the_total_ballot_weight():
-    with np.errstate(over="ignore"):
-        profile = RankProfile(ballots=[make_ballot(*"ABC", weight=1e308)] * 2)
-
-    with pytest.raises(ValueError, match="finite total"):
-        complete_profile(profile, group=True)
+def test_votekit_rejects_overflow_in_the_total_ballot_weight():
+    with np.errstate(over="ignore"), pytest.raises(ProfileError, match="Total ballot weight"):
+        RankProfile(ballots=[make_ballot(*"ABC", weight=1e308)] * 2)
 
 
 @pytest.mark.parametrize(
@@ -360,7 +382,9 @@ def test_three_approval_awards_all_three_candidates_a_point_even_on_partial_ball
 
 
 def test_completion_groups_equivalent_explicit_and_implicit_bottom_ties():
-    profile = RankProfile(ballots=[make_ballot("A"), make_ballot("A", "BC", weight=2)])
+    profile = RankProfile(
+        max_ranking_length=3, ballots=[make_ballot("A"), make_ballot("A", "BC", weight=2)]
+    )
     completed = complete_profile(profile, group=True)
     assert completed.ballots == (make_ballot("A", "BC", weight=3),)
     assert completed.max_ranking_length == 3
@@ -371,3 +395,27 @@ def test_all_blank_ballots_leave_the_survivor_order_unchanged(rule):
     profile = RankProfile(ballots=[make_ballot()], candidates=tuple("ABC"))
     scores = score_demotion_iia(profile, rule, 1)
     assert scores.ranking == scores.winner_set == 1
+
+
+def test_ranked_pairs_includes_declared_candidates_without_votes():
+    profile = RankProfile(
+        candidates=tuple("CADB"),
+        ballots=[
+            make_ballot("D", "B", "C"),
+            make_ballot("D", weight=7),
+            make_ballot("C", "D", weight=10),
+        ],
+    )
+    ranking = build_voting_rule(4, "ranked-pairs")(profile).get_ranking()
+    assert ranking == tuple(map(frozenset, "CDBA"))
+
+
+@pytest.mark.parametrize("rule", NON_RANDOM_RULE_ORDER)
+def test_mixed_labels_follow_votekits_tie_order(rule):
+    profile = RankProfile(
+        candidates=("A", 2, 3),
+        ballots=[RankBallot(ranking=(frozenset({"A", 2, 3}),))],
+        max_ranking_length=3,
+    )
+    rank = _build_ranking_rule(rule, profile)
+    assert rank(profile, 1) == (2, 3, "A")

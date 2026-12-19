@@ -15,21 +15,27 @@ from votekit.ballot_generator import BlocSlateConfig
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from voting_metrics_main_code.replication import ROOT, new_data_file, seed_task
+from voting_metrics_main_code.replication import (
+    ROOT,
+    load_rank_profile,
+    new_data_file,
+    profile_paths,
+    seed_task,
+)
 from voting_metrics_main_code.voting_rules import AllowedRule, build_voting_rule
 
 
 def load_profile(path: str) -> tuple[str, RankProfile]:
-    """Load a preference profile from a CSV file.
+    """Load a preference profile and retain its path for locating paired utilities.
 
     Args:
-        path (str): The path to the CSV file.
+        path (str): Path to the profile.
 
     Returns:
         tuple[str, RankProfile]: A tuple containing the file path and the loaded
             RankProfile.
     """
-    return path, cast(RankProfile, RankProfile.from_csv(path))
+    return path, load_rank_profile(Path(path))
 
 
 def load_profiles(
@@ -58,9 +64,11 @@ def load_profiles(
     """
     search_string = (
         f"{escape(str(data_root))}/preference_profiles/{n_a_cand:02d}_{n_b_cand:02d}/"
-        f"b_proportion_{b_prop:0.1f}__ALPHA_(*)__COHESION_({a_coh:0.2f},{b_coh:0.2f})/*.csv"
+        f"b_proportion_{b_prop:0.1f}__ALPHA_(*)__COHESION_({a_coh:0.2f},{b_coh:0.2f})"
     )
-    profile_files = sorted(glob(search_string))
+    profile_files = [
+        str(p) for folder in sorted(glob(search_string)) for p in profile_paths(Path(folder))
+    ]
 
     with joblib_progress(total=len(profile_files)):
         # Joblib's default list result contains exactly the worker return values.
@@ -90,17 +98,18 @@ def compute_slate_first_probability(r: int, s: int, rho: float) -> float:
     return 1 - (1 - rho**s) / (1 - rho ** (r + s))
 
 
-def load_profile_config(profile_path: Path) -> BlocSlateConfig:
+def load_profile_config(profile_path: Path, n_voters: int) -> BlocSlateConfig:
     """Load and validate the utility table and two-bloc parameters paired with a profile.
 
     Args:
-        profile_path (Path): Profile CSV beneath the two-bloc preference_profiles directory tree.
+        n_voters (int): Total weight of the loaded profile.
+        profile_path (Path): Profile beneath the two-bloc preference_profiles directory tree.
 
     Returns:
         BlocSlateConfig: Voter counts, bloc parameters, and normalized intervals from paired inputs.
 
     Raises:
-        FileNotFoundError: The profile CSV or its paired utility CSV is missing.
+        FileNotFoundError: The profile or its paired utility CSV is missing.
         ValueError: Encoded parameters or the loaded configuration are invalid.
         IndexError: The path lacks a required directory or parameter segment.
     """
@@ -111,7 +120,6 @@ def load_profile_config(profile_path: Path) -> BlocSlateConfig:
         / relative_profile.with_name(f"{profile_path.stem}_utilities.csv")
     )
     utility_df = pd.read_csv(utility_file, index_col=0)
-    ranking_df = pd.read_csv(profile_path, skiprows=list(range(8)))
 
     a_cohesion, b_cohesion = list(
         map(float, profile_path.parent.name.split("_COHESION_(")[1].split(")")[0].split(","))
@@ -123,8 +131,6 @@ def load_profile_config(profile_path: Path) -> BlocSlateConfig:
         "bloc_1": [f"A{i}" for i in range(1, n_a_candidates + 1)],
         "bloc_2": [f"B{j}" for j in range(1, n_b_candidates + 1)],
     }
-
-    n_voters = int(ranking_df["Weight"].sum())
 
     config = BlocSlateConfig(
         n_voters=n_voters,
@@ -182,7 +188,7 @@ def collect_profile_proportionality(
     independent seed before evaluating rules in the shared rule order.
 
     Args:
-        file (str): Profile CSV path used to locate paired utilities and identify exported results.
+        file (str): Profile path used to locate paired utilities and identify exported results.
         profile (RankProfile): Loaded profile for evaluating three-seat elections.
         seed (int, optional): Base seed for the profile's rule evaluations. Defaults to 0.
 
@@ -199,14 +205,14 @@ def collect_profile_proportionality(
     seed_task(
         profile_path.parent.parent.name, profile_path.parent.name, profile_path.name, seed=seed
     )
-    config = load_profile_config(profile_path)
+    config = load_profile_config(profile_path, int(profile.total_ballot_wt))
     expected_b_proportion = compute_expected_b_proportion(config)
     n_cands = sum(len(candidates) for candidates in config.slate_to_candidates.values())
     rule_scores = {}
 
     for voting_rule_name in get_args(AllowedRule):
         rule = build_voting_rule(n_cands=n_cands, voting_rule_name=voting_rule_name)
-        winners = rule(profile, m=3).get_elected()
+        winners = rule(profile, n_seats=3).get_elected()
         b_winners = [c for c in winners if next(iter(c)).startswith("B")]
         rule_scores[voting_rule_name] = {
             "expected_proportion": expected_b_proportion,

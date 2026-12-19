@@ -5,7 +5,6 @@ import json
 import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import cast
 
 from votekit import RankProfile
 
@@ -19,7 +18,13 @@ from voting_metrics_main_code.fairness_metric import (
     sigma_UM,
     sigma_UM_winner_set,
 )
-from voting_metrics_main_code.replication import ROOT, new_data_file, seed_task
+from voting_metrics_main_code.replication import (
+    ROOT,
+    cleaned_profile_path,
+    load_rank_profile,
+    new_data_file,
+    seed_task,
+)
 from voting_metrics_main_code.voting_rules import build_voting_rule
 
 
@@ -43,7 +48,7 @@ def score_profile(
     """
     voting_rule = build_voting_rule(len(profile.candidates), election_name)
     statistics = {
-        "n_voters": [int(profile.df["Weight"].sum())],
+        "n_voters": [int(profile.total_ballot_wt)],
         "sigma_UM": [],
         "sigma_IIA": [],
         "sigma_UM_winner_set": [],
@@ -89,10 +94,8 @@ def main(*, data_root: Path = ROOT / "data", output_root: Path = ROOT, seed: int
             continue
 
         print(f"Processing {election_name} for NY Mayor")
-        profile = RankProfile.from_csv(data_root / "NY_mayor_cleaned_votekit.csv")
-        ny_election_stats = score_profile(
-            cast(RankProfile, profile), election_name, metric_function_dict, seed=seed
-        )
+        profile = load_rank_profile(cleaned_profile_path(data_root, "NY_mayor"))
+        ny_election_stats = score_profile(profile, election_name, metric_function_dict, seed=seed)
 
         with new_data_file(output_file) as temporary_file, temporary_file.open("w") as scores_file:
             json.dump(ny_election_stats, scores_file, indent=4)

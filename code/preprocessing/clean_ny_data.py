@@ -6,7 +6,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pandas as pd
-from votekit import RankProfile
 from votekit.cleaning import (
     clean_rank_profile,
     remove_and_condense_rank_profile,
@@ -87,7 +86,7 @@ def rebuild_ny_profile(input_dir: Path, output_root: Path) -> None:
         FileExistsError: The cleaned profile already exists at its destination.
         OSError: A source workbook cannot be read or the cleaned profile cannot be written.
     """
-    destination = output_root / "data/NY_mayor_cleaned_votekit.csv"
+    destination = output_root / "data/NY_mayor_cleaned_votekit.vkp"
     with new_data_file(destination) as temporary_file:
         ballots_df = load_mayoral_ballots(input_dir)
         with TemporaryDirectory(prefix=".ny-cvr-", dir=temporary_file.parent) as temporary:
@@ -99,13 +98,8 @@ def rebuild_ny_profile(input_dir: Path, output_root: Path) -> None:
 
         profile = clean_rank_profile(profile, truncate_past_overvote)
         profile = remove_repeat_cands_rank_profile(profile)
-        profile = remove_and_condense_rank_profile(["undervote"], profile)
-        profile = RankProfile(
-            df=profile.df,
-            max_ranking_length=len(CHOICE_COLUMNS),
-            candidates=[candidate for candidate in profile.candidates if candidate != "overvote"],
-        )
-        profile.to_csv(temporary_file)
+        profile = remove_and_condense_rank_profile(["undervote", "overvote"], profile)
+        profile.to_vkp(temporary_file)
 
 
 if __name__ == "__main__":

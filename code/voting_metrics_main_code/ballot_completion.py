@@ -1,6 +1,5 @@
 """Prepare ranked ballots for positional scoring and rules that require complete orders."""
 
-import numpy as np
 from votekit import RankBallot, RankProfile
 from votekit.pref_profile import CleanedRankProfile
 
@@ -22,17 +21,13 @@ def complete_profile(profile: RankProfile, *, group: bool = False) -> RankProfil
             length equals the candidate count because a tie spans one position per candidate.
 
     Raises:
-        ValueError: A weight or the total weight is nonfinite, a ballot repeats a candidate, or no
-            weight is positive.
+        ValueError: A ballot repeats a candidate or no weight is positive.
     """
-    if not np.isfinite(profile.df["Weight"]).all() or not np.isfinite(profile.total_ballot_wt):
-        raise ValueError("Voting rules require finite ballot weights and a finite total.")
-
     if group and profile.max_ranking_length:
         if isinstance(profile, CleanedRankProfile):
             # Grouping discards the source row indices tracked by a cleaned profile.
             profile = RankProfile(
-                df=profile.df,
+                df=profile.to_df(),
                 candidates=profile.candidates,
                 max_ranking_length=profile.max_ranking_length,
             )
@@ -45,15 +40,16 @@ def complete_profile(profile: RankProfile, *, group: bool = False) -> RankProfil
         if ballot.weight == 0:
             continue
 
-        ranks = ballot.ranking or ()
+        ranks = tuple(tier for tier in ballot.ranking or () if tier)
         omitted = candidates.difference(*ranks)
         if sum(map(len, ranks)) + len(omitted) != len(candidates):
             raise ValueError("A candidate appears in more than one ballot rank.")
 
         if omitted:
-            ballot = RankBallot(
-                ranking=(*ranks, omitted), weight=ballot.weight, voter_set=ballot.voter_set
-            )
+            ranks = (*ranks, omitted)
+
+        if ranks != ballot.ranking:
+            ballot = RankBallot(ranking=ranks, weight=ballot.weight, voter_set=ballot.voter_set)
 
         ballots.append(ballot)
 

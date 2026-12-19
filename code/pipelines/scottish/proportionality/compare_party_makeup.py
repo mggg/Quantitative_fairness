@@ -22,10 +22,11 @@ from votekit.cvr_loaders import load_scottish
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from voting_metrics_main_code.constants import AllowedRule
 from voting_metrics_main_code.replication import ROOT
 from voting_metrics_main_code.voting_rules import build_voting_rule
 
-RULES = ["ranked-pairs", "borda", "3-approval", "2-approval", "plurality"]
+RULES: list[AllowedRule] = ["ranked-pairs", "borda", "3-approval", "2-approval", "plurality"]
 
 
 def party_of(cand: str, cand_to_party: dict[str, str]) -> str:
@@ -59,15 +60,15 @@ def compare_election(path: str) -> list[dict]:
     for ballot in profile.ballots:
         if ballot.ranking:
             for cand in ballot.ranking[0]:
-                first_prefs[party_of(cand, cand_to_party)] += float(ballot.weight)
+                first_prefs[party_of(str(cand), cand_to_party)] += float(ballot.weight)
     largest = first_prefs.most_common(1)[0][0]
 
-    def seats_by_party(rule: str) -> Counter:
+    def seats_by_party(rule: AllowedRule) -> Counter:
         """Count the ward's elected candidates by party, counting each independent separately."""
         factory = build_voting_rule(n_cands, rule, tiebreak="lex")
         with contextlib.redirect_stdout(None):
-            winners = [c for s in factory(profile, m=seats).get_elected() for c in s]
-        return Counter(party_of(c, cand_to_party) for c in winners)
+            winners = [c for s in factory(profile, n_seats=seats).get_elected() for c in s]
+        return Counter(party_of(str(c), cand_to_party) for c in winners)
 
     stv = seats_by_party("stv")
     rows = []
@@ -132,7 +133,7 @@ def tally_party_changes(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "scot-elex")
     parser.add_argument("--output", type=Path, default=ROOT / "stats" / "scottish_stats"
                         / "proportionality" / "party_makeup_results.csv")

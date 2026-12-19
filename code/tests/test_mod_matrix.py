@@ -38,7 +38,7 @@ def test_projected_boost_matches_hand_calculated_values(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ranked_profile.to_csv(tmp_path / "Portland_D1_cleaned_votekit.csv")
+    ranked_profile.to_vkp(tmp_path / "Portland_D1_cleaned_votekit.vkp")
     monkeypatch.setattr(
         load_profile, "FastSTV", lambda *args, **kwargs: SimpleNamespace(threshold=0)
     )

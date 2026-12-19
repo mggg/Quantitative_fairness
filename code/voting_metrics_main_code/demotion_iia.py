@@ -3,14 +3,17 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from math import comb, fsum
+from random import Random
 
 from votekit import RankBallot, RankProfile
+from votekit.types import Candidate
 from votekit.utils import score_dict_from_score_vector
+from votekit.utils import sort_candidates_pseudo_lexicographically as sort_candidates
 
 from voting_metrics_main_code.ballot_completion import complete_profile
 from voting_metrics_main_code.constants import AllowedRule
 from voting_metrics_main_code.fairness_metric import kendall_tau_distance
-from voting_metrics_main_code.voting_rules import build_voting_rule
+from voting_metrics_main_code.voting_rules import _preserve_pairwise_margins, build_voting_rule
 
 
 @dataclass(frozen=True)
@@ -30,8 +33,10 @@ class DemotionScores:
 
 def score_demotion_iia(
     profile: RankProfile,
-    voting_rule: AllowedRule | Callable[[RankProfile, int], Sequence[str]],
+    voting_rule: AllowedRule | Callable[[RankProfile, int], Sequence[Candidate]],
     n_seats: int,
+    *,
+    seed: int | None = None,
 ) -> DemotionScores:
     """Measure agreement between the original election and each election after demotion.
 
@@ -42,10 +47,12 @@ def score_demotion_iia(
     Args:
         profile (RankProfile): Weighted ballots on at least three candidates. Zero-weight ballots
             do not contribute to the election.
-        voting_rule (AllowedRule | Callable): Name of a deterministic rule or a function that
+        voting_rule (AllowedRule | Callable): Name of a voting rule or a function that
             takes a profile of complete weak orders and a seat count and returns a strict ranking
-            of all candidates. Named rules break electoral ties lexicographically.
+            of all candidates. Deterministic rules break electoral ties lexicographically.
         n_seats (int): Committee size, from one through the number of candidates minus one.
+        seed (int | None, optional): Seed for the random baseline, which draws a fresh ranking
+            for each demotion. Defaults to None. Deterministic rules ignore this argument.
 
     Returns:
         DemotionScores: Ranking and winner-set scores, each between zero and one. One indicates
@@ -54,7 +61,7 @@ def score_demotion_iia(
     Raises:
         ValueError: The candidate or seat count is outside the allowed range, an individual weight
             or the total is nonfinite, no weight is positive, or a ballot repeats a candidate.
-            Also raised for random or unsupported rules, invalid output rankings, or contests
+            Also raised for unsupported rules, invalid output rankings, or contests
             outside the limits described in `DemotionSTV`.
     """
     candidates = profile.candidates
@@ -62,8 +69,18 @@ def score_demotion_iia(
         raise ValueError(
             "Demotion IIA requires at least three candidates and 1 <= seats < candidates."
         )
+
     if voting_rule == "random":
-        raise ValueError("Demotion IIA requires a deterministic voting rule.")
+        rng = Random(seed)
+        candidates = sort_candidates(candidates)
+
+        def rank_random(profile: RankProfile, seats: int) -> list[Candidate]:
+            # Every completed ballot contains all candidates, including the demoted one.
+            order = sort_candidates(profile.candidates)
+            rng.shuffle(order)
+            return order
+
+        voting_rule = rank_random
 
     original = complete_profile(profile, group=not callable(voting_rule))
     rank = voting_rule if callable(voting_rule) else _build_ranking_rule(voting_rule, original)
@@ -90,7 +107,7 @@ def score_demotion_iia(
     return DemotionScores(1 - reversals / comparisons, fsum(retention) / len(retention))
 
 
-def _demote_candidate(profile: RankProfile, candidate: str) -> RankProfile:
+def _demote_candidate(profile: RankProfile, candidate: Candidate) -> RankProfile:
     """Demote one candidate while preserving every comparison among the others.
 
     On the completed ballot A > {B, C, D}, demoting B yields A > {C, D} > B. Demoting A instead
@@ -98,7 +115,7 @@ def _demote_candidate(profile: RankProfile, candidate: str) -> RankProfile:
 
     Args:
         profile (RankProfile): Complete weak orders on the original candidate set.
-        candidate (str): Candidate to demote.
+        candidate (Candidate): Candidate to demote.
 
     Returns:
         RankProfile: Ballots with the candidate alone in last place. Weights, voter sets, and the
@@ -121,8 +138,8 @@ def _demote_candidate(profile: RankProfile, candidate: str) -> RankProfile:
 
 
 def _evaluate_ranking(
-    rank: Callable[[RankProfile, int], Sequence[str]], profile: RankProfile, n_seats: int
-) -> tuple[str, ...]:
+    rank: Callable[[RankProfile, int], Sequence[Candidate]], profile: RankProfile, n_seats: int
+) -> tuple[Candidate, ...]:
     """Check that the rule ranks every candidate in this election exactly once.
 
     Args:
@@ -131,7 +148,7 @@ def _evaluate_ranking(
         n_seats (int): Committee size shared by the original and demoted elections.
 
     Returns:
-        tuple[str, ...]: Strict social ranking from first to last.
+        tuple[Candidate, ...]: Strict social ranking from first to last.
 
     Raises:
         ValueError: The ranking omits, repeats, or introduces a candidate.
@@ -144,7 +161,7 @@ def _evaluate_ranking(
 
 def _build_ranking_rule(
     rule_name: AllowedRule, original: RankProfile
-) -> Callable[[RankProfile, int], Sequence[str]]:
+) -> Callable[[RankProfile, int], Sequence[Candidate]]:
     """Build a deterministic ranking rule for the original election and all its demotions.
 
     With m candidates, Borda awards m - 1 points for first place and one fewer point for each
@@ -157,7 +174,7 @@ def _build_ranking_rule(
         original (RankProfile): Completed profile before demotion.
 
     Returns:
-        Callable[[RankProfile, int], Sequence[str]]: Rule mapping a profile and seat count to a
+        Callable[[RankProfile, int], Sequence[Candidate]]: Rule mapping a profile and seat count to a
             strict ranking with electoral ties resolved lexicographically.
 
     Raises:
@@ -166,13 +183,13 @@ def _build_ranking_rule(
     if rule_name in ("stv", "ranked-pairs"):
         election = build_voting_rule(len(original.candidates), rule_name)
 
-        def rank_election(profile: RankProfile, seats: int) -> tuple[str, ...]:
+        def rank_election(profile: RankProfile, seats: int) -> tuple[Candidate, ...]:
             """Resolve tied output tiers lexicographically after counting the weak ballots."""
             if rule_name == "ranked-pairs":
                 profile = _preserve_pairwise_margins(profile.group_ballots())
 
-            ranking = election(profile, m=seats).get_ranking()
-            return tuple(candidate for tier in ranking for candidate in sorted(tier))
+            ranking = election(profile, n_seats=seats).get_ranking()
+            return tuple(candidate for tier in ranking for candidate in sort_candidates(tier))
 
         return rank_election
 
@@ -184,37 +201,9 @@ def _build_ranking_rule(
             raise ValueError(f"Unsupported voting rule: {rule_name}")
         vector = [1] * approvals[rule_name]
 
-    def rank_scores(profile: RankProfile, seats: int) -> tuple[str, ...]:
+    def rank_scores(profile: RankProfile, seats: int) -> tuple[Candidate, ...]:
         """Order candidates by total points, breaking equal totals lexicographically."""
         scores = score_dict_from_score_vector(profile, vector, tie_convention="low")
-        return tuple(sorted(profile.candidates, key=lambda c: (-scores[c], c)))
+        return tuple(sorted(sort_candidates(profile.candidates), key=lambda c: -scores[c]))
 
     return rank_scores
-
-
-def _preserve_pairwise_margins(profile: RankProfile) -> RankProfile:
-    """Express weak ballots as strict ballots for VoteKit's singleton-only pairwise tally.
-
-    Two half-weight ballots order each tie in opposite directions. Their contributions cancel
-    within the tie and add to the full ballot weight for comparisons across ranks. Thus every
-    majority margin passed to Ranked Pairs is exactly the one expressed by the weak ballot.
-
-    Args:
-        profile (RankProfile): Complete weak orders with any omissions tied at the bottom.
-
-    Returns:
-        RankProfile: Strict ballots with the same candidate set and total weight. The two ballots
-            representing a tied ranking carry no voter identifiers.
-    """
-    ballots = []
-    for ballot in profile.ballots:
-        ranks = ballot.ranking or ()
-        if all(len(rank) == 1 for rank in ranks):
-            ballots.append(ballot)
-            continue
-
-        for reverse in (False, True):
-            order = tuple(frozenset({c}) for rank in ranks for c in sorted(rank, reverse=reverse))
-            ballots.append(RankBallot(ranking=order, weight=ballot.weight / 2))
-
-    return RankProfile(ballots=ballots, candidates=profile.candidates)
