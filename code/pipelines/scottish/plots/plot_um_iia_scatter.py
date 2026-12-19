@@ -116,7 +116,7 @@ def collect_scatter_points(
     x_data: list[float] = []
     y_data: list[float] = []
 
-    for _, data in outputs_by_election_type[voting_rule].items():
+    for _, data in sorted(outputs_by_election_type[voting_rule].items()):
         x_data.extend(data[um_key])
 
         y_data.extend(data[iia_key])

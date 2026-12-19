@@ -15,10 +15,10 @@ find individual scripts, and run the commands below from the repository root.
 ## Setup and inputs
 
 After following the [README setup instructions](../README.md#quick-start), you can run New York
-and Portland analyses using the supplied VKP profiles. Scottish
-ward files carry seat and party information alongside the ballots, so those analyses still
-load the original election files. For Bradley–Terry (BT) experiments, [generate a seeded
-sample](#generate-a-synthetic-sample) or retrieve the original archive to keep its ballots fixed.
+and Portland analyses using the supplied VKP profiles. Scottish ward files carry seat and party
+information alongside the ballots, so those analyses still load the original election files. For
+Bradley–Terry (BT) experiments, [generate a seeded sample](#generate-a-synthetic-sample) or
+retrieve the original archive to keep its ballots fixed.
 
 | Dataset  | Input and source                                                                                                                                                                                                                      |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,18 +40,18 @@ creates a new dataset directory and refuses an existing destination. Pass `--des
 want to retrieve the inputs elsewhere.
 
 The BT collector reads archived CSVs directly. Generate new VKP samples in a separate run
-directory so each score array refers to a single sample. The New York and Portland VKPs
-preserve the candidate order, ballot order and weights of the original CSVs. The collectors
-fall back to those CSVs when a VKP is absent.
+directory so each score array refers to a single sample. The New York and Portland VKPs preserve
+the candidate order, ballot order and weights of the original CSVs. The collectors fall back to
+those CSVs when a VKP is absent.
 
 ### Rebuild the cleaned election inputs
 
 For New York, download the
 [July 17, 2025 CVR archive](https://www.vote.nyc/sites/default/files/pdf/election_results/2025/20250624Primary%20Election/rcv/2025_Primary_CVR_2025-07-17.zip)
 and extract its Excel workbooks into `data/NY_primary_data/`, including
-`Primary Election 2025 - 06-24-2025_CandidacyID_To_Name.xlsx`. The cleaner reads the five Democratic
-mayoral choices from each ballot workbook and maps candidacy IDs to names using that lookup
-workbook. It then truncates ballots at the first overvote, removes repeated candidates, and
+`Primary Election 2025 - 06-24-2025_CandidacyID_To_Name.xlsx`. The cleaner reads the five
+Democratic mayoral choices from each ballot workbook and maps candidacy IDs to names using that
+lookup workbook. It then truncates ballots at the first overvote, removes repeated candidates, and
 condenses undervotes, retaining write-ins as candidates.
 
 Portland's cleaner reads the original four raw VoteKit CSVs from a fixed revision of the source
@@ -136,24 +136,33 @@ bootstrap summaries, and settings files are overwritten on repeat runs.
 
 ## Metrics and reproducibility
 
-The BT recipe computes `ranking_um` and `winner_set_um` with worst-case aggregation and
-arcsine interpolation. For `demotion_iia` and `demotion_iia_winner_set`, each voter moves
-one candidate strictly below all others. The rule fills the same number of seats, then
-the comparison excludes that candidate from both rankings. The two scores average pairwise
-agreement and retention of surviving winners across demotions.
+Each dataset computes `ranking_um` and `winner_set_um` with worst-case aggregation and arcsine
+interpolation. For `demotion_iia` and `demotion_iia_winner_set`, each voter moves one candidate
+strictly below all others. The rule fills the same number of seats, then the comparison excludes
+that candidate from both rankings. The two scores average pairwise agreement and retention of
+surviving winners across demotions. If a winner is demoted, compare the other k - 1 original
+winners with the top k - 1 survivors in the k-seat rerun. For a loser, compare the top k
+survivors. With one seat, average only over loser demotions.
 
-BT uses three seats by default. Change the committee size with `--n-seats`. The six
-deterministic rules break ties lexicographically. The random baseline draws a uniform ranking
-for the original election and an independent ranking for each demotion. Both UM scores use
-the original ranking, and both IIA scores compare it with the same set of fresh draws.
+With m candidates and b permitted ranks, Borda awards max(L + 1 - j, 0) points at position j,
+where L = min(b, m - 1). New York permits five ranks and Portland six. Scotland and BT use
+L = m - 1. The vector stays fixed across demotions even if no voter uses every available
+rank. Unlisted candidates tie for last and each tied candidate receives the score of the
+lowest position in the tie. Demotion places a candidate strictly below that group.
 
-The baseline measures agreement by chance. Each pair of surviving candidates has probability
-1/2 of retaining its order even when demotion leaves every ballot unchanged. The older
-`sigma_*` results use removal and are kept separately.
+BT uses three seats by default. Change the committee size with `--n-seats`. The six deterministic
+rules break ties lexicographically. The random baseline draws a uniform ranking for the original
+election and an independent ranking for each demotion. Both UM scores use the original ranking,
+and both IIA scores compare it with the same set of fresh draws.
 
-New York, Portland and Scotland retain their removal-based IIA statistics. New York elects one
-candidate and Portland elects three per district. Both use lexicographic tie breaks. Scotland
-uses the seat count in each ward file and includes a random rule and random tie breaks.
+The baseline measures agreement by chance. Each pair of surviving candidates has probability 1/2
+of retaining its order even when demotion leaves every ballot unchanged.
+
+New York elects one candidate and Portland elects three per district. Scotland uses each ward's
+recorded seat count and includes the random baseline. The Scottish plots retain their original
+metric filenames under `scottish_stats`. The four primary metrics with lexicographic tie-breaking
+contain the demotion and UM scores used in the paper. Other historical variants in this directory
+are excluded from the paper analyses.
 
 Random streams are seeded from the base seed and stable task identifiers, so changing the worker
 count or resume order does not change them during BT collection and profile generation. The
@@ -246,8 +255,9 @@ seeded random stream and checks the stability of the score and partition across 
 trials. These trials measure empirical stability without establishing global optimality.
 
 When repeatedly editing boost figures, pass `--cache-dir results/boost-cache` to reuse computed
-matrices. A cached matrix is used only when the input profile contents, ordered focus candidates, and
-VoteKit version match; without caching, the plotter computes it from the selected profile each time.
+matrices. A cached matrix is used only when the input profile contents, ordered focus candidates,
+and VoteKit version match; without caching, the plotter computes it from the selected profile each
+time.
 
 ## Generate a synthetic sample
 

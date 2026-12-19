@@ -3,6 +3,7 @@
 import random
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from itertools import combinations
 from math import comb, fsum
 
 import numpy as np
@@ -15,8 +16,12 @@ from votekit.utils import sort_candidates_pseudo_lexicographically as sort_candi
 
 from voting_metrics_main_code.ballot_completion import complete_profile
 from voting_metrics_main_code.constants import AllowedRule
-from voting_metrics_main_code.fairness_metric import kendall_tau_distance
-from voting_metrics_main_code.voting_rules import build_voting_rule, random_candidate_order
+from voting_metrics_main_code.fairness_metric import _asin_interpolation, kendall_tau_distance
+from voting_metrics_main_code.voting_rules import (
+    build_borda_vector,
+    build_voting_rule,
+    random_candidate_order,
+)
 
 
 @dataclass(frozen=True)
@@ -40,6 +45,7 @@ def score_demotion_iia(
     n_seats: int,
     *,
     seed: int | None = None,
+    ballot_limit: int | None = None,
 ) -> DemotionScores:
     """Measure agreement between the original election and each election after demotion.
 
@@ -56,6 +62,7 @@ def score_demotion_iia(
         n_seats (int): Committee size, from one through the number of candidates minus one.
         seed (int | None, optional): Seed for the random baseline, which draws a fresh ranking
             for each demotion. Defaults to None. Deterministic rules ignore this argument.
+        ballot_limit (int | None, optional): Permitted ranks for Borda. Defaults to unrestricted.
 
     Returns:
         DemotionScores: Ranking and winner-set scores, each between zero and one. One indicates
@@ -67,6 +74,17 @@ def score_demotion_iia(
             Also raised for unsupported rules, invalid output rankings, or contests
             outside the limits described in `DemotionSTV`.
     """
+    _, scores = _evaluate_demotions(profile, voting_rule, n_seats, seed, ballot_limit)
+    return scores
+
+
+def _evaluate_demotions(
+    profile: RankProfile,
+    voting_rule: AllowedRule | Callable[[RankProfile, int], Sequence[Candidate]],
+    n_seats: int,
+    seed: int | None,
+    ballot_limit: int | None,
+) -> tuple[tuple[Candidate, ...], DemotionScores]:
     candidates = profile.candidates
     if len(candidates) < 3 or not 1 <= n_seats < len(candidates):
         raise ValueError(
@@ -76,15 +94,77 @@ def score_demotion_iia(
     original = complete_profile(profile, group=not callable(voting_rule))
     if voting_rule == "random":
         original_order, draws = draw_random_rankings(original, seed=seed)
-        return compare_demotions(original_order, draws, n_seats)
+        return original_order, compare_demotions(original_order, draws, n_seats)
 
-    rank = voting_rule if callable(voting_rule) else _build_ranking_rule(voting_rule, original)
+    rank = (
+        voting_rule
+        if callable(voting_rule)
+        else _build_ranking_rule(voting_rule, original, ballot_limit=ballot_limit)
+    )
     original_order = _evaluate_ranking(rank, original, n_seats)
     demotions = (
         (candidate, _evaluate_ranking(rank, _demote_candidate(original, candidate), n_seats))
         for candidate in candidates
     )
-    return compare_demotions(original_order, demotions, n_seats)
+    return original_order, compare_demotions(original_order, demotions, n_seats)
+
+
+@dataclass(frozen=True)
+class ObservedScores:
+    ranking: tuple[Candidate, ...]
+    iia: DemotionScores
+    ranking_um: float
+    winner_set_um: float
+
+
+def score_observed_profile(
+    profile: RankProfile,
+    rule: AllowedRule,
+    n_seats: int,
+    *,
+    ballot_limit: int | None = None,
+    seed: int | None = None,
+) -> ObservedScores:
+    """Use the same original ranking for both UM scores and every demotion comparison."""
+    order, iia = _evaluate_demotions(profile, rule, n_seats, seed, ballot_limit)
+    matrix = profile.to_matrix()
+    weights = matrix.voter_weight_data.weights
+    n = weights.sum()
+
+    # Unlisted candidates tie below every listed rank, including on truncated city ballots.
+    positions = np.full((len(order), len(matrix)), len(order), dtype=int)
+    indices = {candidate: i for i, candidate in enumerate(order)}
+    for row in range(len(matrix)):
+        for rank, tier in enumerate(matrix.get_ranking(row)):
+            for candidate in tier:
+                positions[indices[candidate], row] = rank
+
+    ranking_min = winner_min = 1.0
+    for i, j in combinations(range(len(order)), 2):
+        ahead = weights[positions[i] < positions[j]].sum()
+        tied = weights[positions[i] == positions[j]].sum()
+        support = float((ahead + 0.5 * tied) / n)
+        ranking_min = min(ranking_min, support)
+        if i < n_seats <= j:
+            winner_min = min(winner_min, support)
+
+    return ObservedScores(
+        order, iia, _asin_interpolation(ranking_min), _asin_interpolation(winner_min)
+    )
+
+
+def score_city_profile(
+    profile: RankProfile, rule: AllowedRule, *, n_seats: int, ballot_limit: int, seed: int
+) -> dict[str, list[float]]:
+    """Format a city's four scores as singleton lists for its per-rule JSON export."""
+    result = score_observed_profile(profile, rule, n_seats, ballot_limit=ballot_limit, seed=seed)
+    return {
+        "n_voters": [int(profile.total_ballot_wt)],
+        "demotion_iia": [result.iia.ranking],
+        "ranking_um": [result.ranking_um],
+        "demotion_iia_winner_set": [result.iia.winner_set],
+        "winner_set_um": [result.winner_set_um],
+    }
 
 
 def draw_random_rankings(
@@ -238,18 +318,19 @@ def _evaluate_ranking(
 
 
 def _build_ranking_rule(
-    rule_name: AllowedRule, original: RankProfile
+    rule_name: AllowedRule, original: RankProfile, *, ballot_limit: int | None = None
 ) -> Callable[[RankProfile, int], Sequence[Candidate]]:
     """Build a deterministic ranking rule for the original election and all its demotions.
 
-    With m candidates, Borda awards m - 1 points for first place and one fewer point for each
-    successive position. Under j-approval, each of the first j positions earns one point,
-    including last place when j equals m. Each rule's scoring vector stays fixed across demotions,
-    regardless of how many candidates voters explicitly ranked.
+    Borda starts at the smaller of the ballot limit and m - 1 and decreases to zero.
+    Under j-approval, each of the first j positions earns one point, including last place
+    when j equals m. Each rule's scoring vector stays fixed across demotions, regardless
+    of how many candidates voters explicitly ranked.
 
     Args:
         rule_name (AllowedRule): Name of a deterministic voting rule.
         original (RankProfile): Completed profile before demotion.
+        ballot_limit (int | None, optional): Permitted ranks for Borda. Defaults to unrestricted.
 
     Returns:
         Callable[[RankProfile, int], Sequence[Candidate]]: Rule mapping a profile and seat count
@@ -269,7 +350,7 @@ def _build_ranking_rule(
         return rank_election
 
     if rule_name == "borda":
-        vector = list(range(len(original.candidates) - 1, -1, -1))
+        vector = build_borda_vector(len(original.candidates), ballot_limit)
     else:
         approvals = {"plurality": 1, "2-approval": 2, "3-approval": 3}
         if rule_name not in approvals:

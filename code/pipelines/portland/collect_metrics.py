@@ -3,67 +3,18 @@
 import argparse
 import json
 import sys
-from collections.abc import Mapping
 from pathlib import Path
-
-from votekit import RankProfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from voting_metrics_main_code.constants import NON_RANDOM_RULE_ORDER, AllowedRule
-from voting_metrics_main_code.fairness_metric import (
-    FairnessMetric,
-    sigma_IIA,
-    sigma_IIA_winner_set,
-    sigma_UM,
-    sigma_UM_winner_set,
-)
+from voting_metrics_main_code.constants import NON_RANDOM_RULE_ORDER
+from voting_metrics_main_code.demotion_iia import score_city_profile
 from voting_metrics_main_code.replication import (
     ROOT,
     cleaned_profile_path,
     load_rank_profile,
     new_data_file,
-    seed_task,
 )
-from voting_metrics_main_code.voting_rules import build_voting_rule
-
-
-def score_profile(
-    profile: RankProfile,
-    election_name: AllowedRule,
-    metric_functions: Mapping[str, FairnessMetric],
-    district: str,
-    *,
-    seed: int = 0,
-) -> dict[str, list[float]]:
-    """Compute the four primary metrics for one profile with independent metric seeds.
-
-    Args:
-        profile (RankProfile): Cleaned election profile.
-        election_name (AllowedRule): Voting rule to evaluate.
-        metric_functions (Mapping[str, FairnessMetric]): Metrics in evaluation order.
-        district (str): District token included in the random seed.
-        seed (int, optional): Base seed for independent task streams. Defaults to 0.
-
-    Returns:
-        dict[str, list[float]]: Voter count and metric scores as singleton lists for JSON export.
-    """
-    voting_rule = build_voting_rule(len(profile.candidates), election_name)
-    statistics = {
-        "n_voters": [int(profile.total_ballot_wt)],
-        "sigma_UM": [],
-        "sigma_IIA": [],
-        "sigma_UM_winner_set": [],
-        "sigma_IIA_winner_set": [],
-    }
-
-    for metric_name, metric_function in metric_functions.items():
-        seed_task("portland", district, election_name, metric_name, seed=seed)
-        score = float(metric_function(profile, voting_rule, n_seats=3))
-
-        statistics[metric_name].append(score)
-
-    return statistics
 
 
 def main(*, data_root: Path = ROOT / "data", output_root: Path = ROOT, seed: int = 0) -> None:
@@ -82,13 +33,6 @@ def main(*, data_root: Path = ROOT / "data", output_root: Path = ROOT, seed: int
     output_folder.mkdir(parents=True, exist_ok=True)
 
     districts = ["D1", "D2", "D3", "D4"]
-    metric_function_dict: Mapping[str, FairnessMetric] = {
-        "sigma_IIA": sigma_IIA,
-        "sigma_UM": sigma_UM,
-        "sigma_IIA_winner_set": sigma_IIA_winner_set,
-        "sigma_UM_winner_set": sigma_UM_winner_set,
-    }
-
     for election_name in NON_RANDOM_RULE_ORDER:
         output_file = output_folder / f"{election_name}_output.json"
 
@@ -101,11 +45,9 @@ def main(*, data_root: Path = ROOT / "data", output_root: Path = ROOT, seed: int
         for district in districts:
             print(f"Processing {election_name} for {district}")
             profile = load_rank_profile(cleaned_profile_path(data_root, f"Portland_{district}"))
-            statistics = score_profile(
-                profile, election_name, metric_function_dict, district, seed=seed
+            portland_election_stats[district] = score_city_profile(
+                profile, election_name, n_seats=3, ballot_limit=6, seed=seed
             )
-
-            portland_election_stats[district] = statistics
 
         with new_data_file(output_file) as temporary_file, temporary_file.open("w") as scores_file:
             json.dump(portland_election_stats, scores_file, indent=4)

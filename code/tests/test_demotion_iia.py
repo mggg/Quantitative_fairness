@@ -14,8 +14,13 @@ from voting_metrics_main_code.demotion_iia import (
     _build_ranking_rule,
     _demote_candidate,
     score_demotion_iia,
+    score_observed_profile,
 )
-from voting_metrics_main_code.voting_rules import _preserve_pairwise_margins, build_voting_rule
+from voting_metrics_main_code.voting_rules import (
+    _preserve_pairwise_margins,
+    build_borda_vector,
+    build_voting_rule,
+)
 
 
 def make_ballot(*tiers: str, weight: float = 1) -> RankBallot:
@@ -363,6 +368,35 @@ def test_demotion_can_promote_an_omitted_candidate_into_a_scoring_position(
     scores = score_demotion_iia(profile, rule, seats)
     assert scores.ranking == pytest.approx(2 / 3)
     assert scores.winner_set == pytest.approx(retention)
+
+
+def test_borda_limit_is_fixed_even_when_all_ballots_are_shorter():
+    profile = RankProfile(
+        candidates=tuple("ABCDE"),
+        ballots=[
+            make_ballot("A", "C", weight=3),
+            make_ballot("B", "C", weight=2),
+            make_ballot("D", weight=2),
+        ],
+    )
+    # C has five second places. With two permitted ranks A wins 6 to 5, with three C wins 10 to 9.
+    for limit, winner in [(2, "A"), (3, "C")]:
+        election = build_voting_rule(5, "borda", ballot_limit=limit)(profile)
+        assert election.get_elected() == (frozenset(winner),)
+        scores = score_observed_profile(profile, "borda", 2, ballot_limit=limit)
+        assert scores.ranking[0] == winner
+        assert scores.iia.ranking == pytest.approx(29 / 30 if limit == 2 else 1)
+        assert scores.iia == score_demotion_iia(
+            complete_profile(profile), "borda", 2, ballot_limit=limit
+        )
+
+
+def test_borda_vector_caps_at_the_penultimate_position():
+    assert build_borda_vector(8, 5) == [5, 4, 3, 2, 1, 0, 0, 0]
+    assert build_borda_vector(8, 6) == [6, 5, 4, 3, 2, 1, 0, 0]
+    assert build_borda_vector(5, 6) == build_borda_vector(5) == [4, 3, 2, 1, 0]
+    with pytest.raises(ValueError, match="ballot limit"):
+        build_borda_vector(5, 0)
 
 
 def test_borda_ignores_ballot_length_metadata_and_singleton_omissions():

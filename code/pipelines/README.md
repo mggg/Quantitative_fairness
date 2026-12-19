@@ -34,21 +34,23 @@ For supplementary BT boxplots and parameter sweeps, see the
 | [`check_solid_coalitions.py`](scottish/proportionality/check_solid_coalitions.py)                     | PSC failures (Droop and Hare), ladder overlap, and by-year counts for the PSC tables   |
 | [`compare_party_makeup.py`](scottish/proportionality/compare_party_makeup.py)                         | Each rule's seats by party compared with STV's, ward by ward                           |
 
-When working with the primary collector's outputs, use `plot_metric_boxplots.py` for boxplots and
-`export_metric_tables.py` for tables. The last two scripts in the index need additional aggregate
-`*stats.json` files, and their CSV export fails without those inputs. Bootstrap figures have a
-separate prerequisite: run `compute_bootstrap_intervals.py` to produce their interval CSVs before
-plotting.
+For demotion scores, use `plot_metric_boxplots.py` and `export_metric_tables.py`. The two
+variant-and-tiebreak plotters reproduce historical removal analyses and require separate aggregate
+`*stats.json` files. Before plotting bootstrap figures, run `compute_bootstrap_intervals.py` to
+produce the interval CSVs.
 
 For changes to Scottish data loading, start with [`_data.py`](scottish/plots/_data.py), which the
 plotters share to select metric JSONs by voting rule, candidate count, variant, and tiebreak.
 
 ## Bradley–Terry analyses
 
-The BT collector reads the sample folders listed in `code/config/bt_profiles.txt`
-or a list supplied with `--settings-file`. [`score_profile.py`](bradley_terry/score_profile.py)
-runs the demotion and unanimity metrics on complete strict BT ballots.
-The general demotion functions also support weak rankings.
+The BT collector reads the sample folders listed in `code/config/bt_profiles.txt` or a list
+supplied with `--settings-file`. [`score_profile.py`](bradley_terry/score_profile.py) runs the
+demotion and unanimity metrics on complete strict BT ballots. The observed-election collectors use
+[the general scorer](../voting_metrics_main_code/demotion_iia.py) for weak rankings. All four
+runners hold the candidate set and seat count fixed through demotions. The single-folder BT
+command also accepts historical `sigma_IIA*` names for reproducing removal results. The paper uses
+`demotion_iia` and `demotion_iia_winner_set`.
 
 | File                                                                                         | Purpose                                                                        |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -102,7 +104,8 @@ By default, collectors write beneath `stats/` and plotters beneath `plots/`. Set
 keep a run's `stats/`, `plots/`, and `tables/` together elsewhere, with its statistics becoming
 the default plotting inputs. To read saved results from another location, use the relevant
 `--stats-dir`, `--bt-stats-dir`, or `--bootstrap-dir` option. BT plotters also accept `--n-seats`,
-while boost plotting reads the requested profile unless `--cache-dir` enables content-matched caching.
+while boost plotting reads the requested profile unless `--cache-dir` enables content-matched
+caching.
 
 Collection preserves existing results, so use a new output directory or move the saved files to
 recompute them. Profile generation similarly skips a sample if either its profile or preference

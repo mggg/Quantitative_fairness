@@ -208,14 +208,23 @@ def _ranked_pairs(profile: RankProfile, *, n_seats: int = 1, tiebreak: str) -> R
     return RankedPairs(profile, n_seats=n_seats, tiebreak=tiebreak)
 
 
+def build_borda_vector(n_cands: int, ballot_limit: int | None = None) -> list[int]:
+    """Award decreasing points through the election's permitted ranks, with zero for last."""
+    if ballot_limit is not None and ballot_limit < 1:
+        raise ValueError("The ballot limit must be positive.")
+    length = n_cands - 1 if ballot_limit is None else min(ballot_limit, n_cands - 1)
+    return list(range(length, 0, -1)) + [0] * (n_cands - length)
+
+
 def build_voting_rule(
     n_cands: int,
     voting_rule_name: AllowedRule,
     tiebreak: str = "lex",
     *,
     rng_seed: int | None = None,
+    ballot_limit: int | None = None,
 ) -> ElectionConstructor:
-    """Bind a voting rule's tie-breaking strategy and, for approval, its score vector.
+    """Bind the tie-breaking strategy and any positional score vector.
 
     Approval rules use Borda with one point for each approved position and zero for later ones.
     Omitted candidates share last place. When the cutoff includes last place, every candidate
@@ -225,13 +234,14 @@ def build_voting_rule(
     called.
 
     Args:
-        n_cands (int): Candidate count used to size approval score vectors.
+        n_cands (int): Candidate count used to size positional score vectors.
         voting_rule_name (AllowedRule): Supported rule name. STV eliminates unanimous last
             choices before testing candidates against the quota.
         tiebreak (str, optional): Strategy bound into the selected rule; ignored by ElectRandom.
             Defaults to 'lex'.
         rng_seed (int | None, optional): Seed for the sequence of election draws. By default
             each draw uses the calling task's seeded Python stream.
+        ballot_limit (int | None, optional): Permitted ranks for Borda. Defaults to unrestricted.
 
     Returns:
         ElectionConstructor: Callable running an election with the configured rule settings.
@@ -245,13 +255,16 @@ def build_voting_rule(
         return partial(_ranked_pairs, tiebreak=tiebreak)
 
     rule_types = {
-        "borda": Borda,
         "plurality": Plurality,
         "stv": STV,
         "random": ElectRandom,
     }
     approval_count = {"2-approval": 2, "3-approval": 3}.get(voting_rule_name)
-    if approval_count is not None:
+    if voting_rule_name == "borda":
+        election = partial(
+            Borda, tiebreak=tiebreak, score_vector=build_borda_vector(n_cands, ballot_limit)
+        )
+    elif approval_count is not None:
         if n_cands < approval_count:
             raise ValueError(f"{voting_rule_name} requires at least {approval_count} candidates.")
 
@@ -266,7 +279,9 @@ def build_voting_rule(
 
     def run_election(profile: RankProfile, *, n_seats: int = 1) -> Election | STV:
         """Give successive elections independent draws from the same reproducible stream."""
-        if approval_count is not None and approval_count >= len(profile.candidates):
+        if (approval_count is not None and approval_count >= len(profile.candidates)) or (
+            voting_rule_name == "borda" and len(profile.candidates_cast) < len(profile.candidates)
+        ):
             profile = complete_profile(profile)
 
         return election(

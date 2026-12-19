@@ -1,4 +1,4 @@
-"""Compute unanimity and independence scores for rankings and winner sets.
+"""Compute unanimity and historical candidate-removal scores for rankings and winner sets.
 
 The paper denotes ranking metrics by rho and winner-set metrics by sigma. In code, ``sigma_UM``
 and ``sigma_IIA`` score rankings, while functions suffixed ``_winner_set`` score winner sets.
@@ -388,8 +388,7 @@ def sigma_IIA(
 ) -> float:
     """Compute ranking IIA under single-candidate removals.
 
-    This is rho_IIA in the paper. The code's sigma_IIA name is retained for saved-result
-    compatibility.
+    For the fixed-candidate ranking score use demotion_iia.score_demotion_iia.
 
     Remove each candidate in turn and compare the new election ranking with the original ranking
     restricted to the remaining candidates. Normalize Kendall distance by the number of remaining
@@ -537,8 +536,7 @@ def sigma_IIA_winner_set(
 ) -> float:
     """Compute winner-set IIA under single-candidate removals.
 
-    This is sigma_IIA in the paper; the _winner_set suffix distinguishes it from ranking IIA in
-    code.
+    For the fixed-seat winner-set score use demotion_iia.score_demotion_iia.
 
     Remove candidates one at a time, excluding removal of the sole winner in a single-seat
     election. Reduce the seat count by the number of removed winners. Each comparison measures the
