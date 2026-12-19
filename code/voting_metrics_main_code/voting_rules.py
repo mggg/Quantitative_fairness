@@ -218,6 +218,8 @@ def build_voting_rule(
     """Bind a voting rule's tie-breaking strategy and, for approval, its score vector.
 
     Approval rules use Borda with one point for each approved position and zero for later ones.
+    Omitted candidates share last place. When the cutoff includes last place, every candidate
+    receives the full ballot weight, so the tiebreak determines the ranking.
     The returned factory forwards arguments to the selected VoteKit rule; metrics use its common
     profile and n_seats arguments. Election construction and validation happen when the factory is
     called.
@@ -248,8 +250,8 @@ def build_voting_rule(
         "stv": STV,
         "random": ElectRandom,
     }
-    if voting_rule_name in ("2-approval", "3-approval"):
-        approval_count = 2 if voting_rule_name == "2-approval" else 3
+    approval_count = {"2-approval": 2, "3-approval": 3}.get(voting_rule_name)
+    if approval_count is not None:
         if n_cands < approval_count:
             raise ValueError(f"{voting_rule_name} requires at least {approval_count} candidates.")
 
@@ -264,6 +266,9 @@ def build_voting_rule(
 
     def run_election(profile: RankProfile, *, n_seats: int = 1) -> Election | STV:
         """Give successive elections independent draws from the same reproducible stream."""
+        if approval_count is not None and approval_count >= len(profile.candidates):
+            profile = complete_profile(profile)
+
         return election(
             profile,
             n_seats=n_seats,

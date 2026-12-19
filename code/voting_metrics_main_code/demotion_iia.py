@@ -16,11 +16,7 @@ from votekit.utils import sort_candidates_pseudo_lexicographically as sort_candi
 from voting_metrics_main_code.ballot_completion import complete_profile
 from voting_metrics_main_code.constants import AllowedRule
 from voting_metrics_main_code.fairness_metric import kendall_tau_distance
-from voting_metrics_main_code.voting_rules import (
-    _preserve_pairwise_margins,
-    build_voting_rule,
-    random_candidate_order,
-)
+from voting_metrics_main_code.voting_rules import build_voting_rule, random_candidate_order
 
 
 @dataclass(frozen=True)
@@ -124,31 +120,34 @@ def compare_demotions(
 ) -> DemotionScores:
     """Compare survivor rankings and committees after each candidate is demoted.
 
+    See equation (1) of `documentation/iia_and_um.pdf` for the ranking score.
+
     Args:
-        original_order (Sequence[Candidate]): Strict election order before demotion.
-        demotions (Iterable[tuple[Candidate, Sequence[Candidate]]]): Each candidate paired with the new
-            election order. The demoted candidate may already be excluded.
+        original_order (Sequence[Candidate]): Strict ranking f(P) of all m candidates.
+        demotions (Iterable[tuple[Candidate, Sequence[Candidate]]]): Each C paired with a ranking
+            whose restriction to the survivors is f(P{down}C)^C. C may be absent.
         n_seats (int): Number of winners in the original election.
 
     Returns:
         DemotionScores: Mean pairwise agreement and retention among surviving winners.
     """
+    m = len(original_order)
     winners = set(original_order[:n_seats])
 
     reversals = 0
     retention = []
-    for candidate, new_order in demotions:
-        survivors_before = [c for c in original_order if c != candidate]
-        survivors_after = [c for c in new_order if c != candidate]
+    for C, new_order in demotions:
+        survivors_before = [candidate for candidate in original_order if candidate != C]
+        survivors_after = [candidate for candidate in new_order if candidate != C]
         reversals += kendall_tau_distance(survivors_before, survivors_after)
 
-        surviving_winners = winners - {candidate}
+        surviving_winners = winners - {C}
         if surviving_winners:
             seats = len(surviving_winners)
             retained = surviving_winners.intersection(survivors_after[:seats])
             retention.append(len(retained) / seats)
 
-    comparisons = len(original_order) * comb(len(original_order) - 1, 2)
+    comparisons = m * comb(m - 1, 2)
     return DemotionScores(1 - reversals / comparisons, fsum(retention) / len(retention))
 
 
@@ -176,9 +175,9 @@ class _DemoteCandidate:
     def transform_matrix(self, matrix: RankMatrix, rng: np.random.Generator) -> RankMatrix:
         """Move the candidate to the end without changing any other pairwise comparison.
 
-        Removing a singleton closes a gap. Removing one member of a tie leaves the rank in
-        place, so that ballot gains a rank. Both fit in the completed matrix because its width
-        counts candidates, including every member of a tie.
+        Removing a singleton closes a gap. Removing one member of a tie leaves the rank in place,
+        so that ballot gains a rank. Both fit in the completed matrix because its width counts
+        candidates, including every member of a tie.
         """
         last = frozenset({self.candidate})
         sets = list(matrix.cand_sets)
@@ -253,8 +252,8 @@ def _build_ranking_rule(
         original (RankProfile): Completed profile before demotion.
 
     Returns:
-        Callable[[RankProfile, int], Sequence[Candidate]]: Rule mapping a profile and seat count to a
-            strict ranking with electoral ties resolved lexicographically.
+        Callable[[RankProfile, int], Sequence[Candidate]]: Rule mapping a profile and seat count
+            to a strict ranking with electoral ties resolved lexicographically.
 
     Raises:
         ValueError: The rule is random or unsupported.
@@ -264,9 +263,6 @@ def _build_ranking_rule(
 
         def rank_election(profile: RankProfile, seats: int) -> tuple[Candidate, ...]:
             """Resolve tied output tiers lexicographically after counting the weak ballots."""
-            if rule_name == "ranked-pairs":
-                profile = _preserve_pairwise_margins(profile.group_ballots())
-
             ranking = election(profile, n_seats=seats).get_ranking()
             return tuple(candidate for tier in ranking for candidate in sort_candidates(tier))
 

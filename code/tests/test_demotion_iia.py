@@ -375,10 +375,28 @@ def test_borda_ignores_ballot_length_metadata_and_singleton_omissions():
         assert score_demotion_iia(profile, "borda", 1) == expected
 
 
-def test_three_approval_awards_all_three_candidates_a_point_even_on_partial_ballots():
-    original = complete_profile(RankProfile(ballots=[make_ballot("C")], candidates=tuple("ABC")))
+@pytest.mark.parametrize("seats", [1, 2])
+def test_three_approval_awards_all_three_candidates_a_point_even_on_partial_ballots(seats):
+    profile = RankProfile(ballots=[make_ballot("C", weight=3)], candidates=tuple("CBA"))
+    election = build_voting_rule(3, "3-approval")(profile, n_seats=seats)
+    assert election.election_states[0].scores == {"A": 3, "B": 3, "C": 3}
+    assert election.get_ranking() == tuple(map(frozenset, "ABC"))
+
+    original = complete_profile(profile)
     rank = _build_ranking_rule("3-approval", original)
-    assert rank(original, 1) == tuple("ABC")
+    assert rank(original, seats) == tuple("ABC")
+    scores = score_demotion_iia(profile, "3-approval", seats)
+    assert scores.ranking == scores.winner_set == 1
+
+
+def test_three_approval_counts_omissions_only_when_the_cutoff_reaches_last_place():
+    vote = build_voting_rule(4, "3-approval")
+    ballots = [make_ballot("C", weight=2), make_ballot("A", "B", "D")]
+    profile = RankProfile(ballots=ballots, candidates=tuple("ABCD"))
+    assert vote(profile).election_states[0].scores == {"A": 1, "B": 1, "C": 2, "D": 1}
+
+    reduced = RankProfile(ballots=[make_ballot("C", weight=2), make_ballot("A", "B")])
+    assert vote(reduced).election_states[0].scores == {"A": 3, "B": 3, "C": 3}
 
 
 def test_completion_groups_equivalent_explicit_and_implicit_bottom_ties():

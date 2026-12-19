@@ -52,6 +52,13 @@ def test_joint_scores_match_literal_elections_with_a_majority_cycle(rule, seats)
     assert score_profile(profile, rule, seats) == pytest.approx(expected)
 
 
+def test_three_approval_with_three_candidates_ranks_lexicographically_after_every_demotion():
+    profile = RankProfile(ballots=[RankBallot(ranking=tuple(map(frozenset, "CBA")))])
+
+    # The fixed order A > B > C reverses every unanimous comparison.
+    assert score_profile(profile, "3-approval", 2) == (1, 1, 0, 0)
+
+
 def test_random_baseline_uses_the_same_original_ranking_for_um_and_iia():
     # The original draw CADB reverses B and D but leaves both winners above both nonwinners.
     profile = RankProfile(
