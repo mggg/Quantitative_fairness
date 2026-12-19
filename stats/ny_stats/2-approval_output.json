@@ -2,16 +2,16 @@
     "n_voters": [
         1071730
     ],
-    "sigma_UM": [
-        0.7410382352265105
-    ],
-    "sigma_IIA": [
+    "demotion_iia": [
         0.990909090909091
     ],
-    "sigma_UM_winner_set": [
+    "ranking_um": [
+        0.7410382352265105
+    ],
+    "demotion_iia_winner_set": [
         1.0
     ],
-    "sigma_IIA_winner_set": [
+    "winner_set_um": [
         1.0
     ]
 }

@@ -320,7 +320,7 @@ renfrewshire_2017_ward4,4,3-approval,True,Scottish National Party (SNP),0,2,3,Co
 renfrewshire_2017_ward4,4,2-approval,True,Scottish National Party (SNP),0,2,3,Conservative and Unionist Party (Con):-1; Labour (Lab):+1
 renfrewshire_2017_ward4,4,plurality,False,Scottish National Party (SNP),0,3,3,
 renfrewshire_2017_ward9,4,ranked-pairs,True,Scottish National Party (SNP),1,3,4,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
-renfrewshire_2017_ward9,4,borda,True,Scottish National Party (SNP),0,3,4,Conservative and Unionist Party (Con):-1; Labour (Lab):+1
+renfrewshire_2017_ward9,4,borda,True,Scottish National Party (SNP),1,2,4,Conservative and Unionist Party (Con):-1; Ind: Andy Doig:-1; Labour (Lab):+1; Scottish National Party (SNP):+1
 renfrewshire_2017_ward9,4,3-approval,True,Scottish National Party (SNP),1,2,4,Conservative and Unionist Party (Con):-1; Ind: Andy Doig:-1; Labour (Lab):+1; Scottish National Party (SNP):+1
 renfrewshire_2017_ward9,4,2-approval,True,Scottish National Party (SNP),1,2,4,Conservative and Unionist Party (Con):-1; Ind: Andy Doig:-1; Labour (Lab):+1; Scottish National Party (SNP):+1
 renfrewshire_2017_ward9,4,plurality,False,Scottish National Party (SNP),0,4,4,
@@ -551,16 +551,16 @@ glasgow_2012_ward5,4,2-approval,True,Scottish National Party (SNP),1,2,3,Glasgow
 glasgow_2012_ward5,4,plurality,True,Scottish National Party (SNP),0,4,3,Ind: John Flanagan:+1; Labour (Lab):-1
 eilean_siar_2022_ward3,2,ranked-pairs,False,Ind: Mustapha Hocine,0,2,2,
 eilean_siar_2022_ward3,2,borda,False,Ind: Mustapha Hocine,0,2,2,
-eilean_siar_2022_ward3,2,3-approval,False,Ind: Mustapha Hocine,0,2,2,
+eilean_siar_2022_ward3,2,3-approval,True,Ind: Mustapha Hocine,0,2,2,Conservative and Unionist Party (Con):+1; Ind: Uisdean Robertson:-1
 eilean_siar_2022_ward3,2,2-approval,False,Ind: Mustapha Hocine,0,2,2,
 eilean_siar_2022_ward3,2,plurality,False,Ind: Mustapha Hocine,0,2,2,
 eilean_siar_2022_ward4,2,ranked-pairs,False,Ind: Grant Fulton,0,2,2,
 eilean_siar_2022_ward4,2,borda,False,Ind: Grant Fulton,0,2,2,
-eilean_siar_2022_ward4,2,3-approval,False,Ind: Grant Fulton,0,2,2,
+eilean_siar_2022_ward4,2,3-approval,True,Ind: Grant Fulton,0,2,2,Ind: Paul Finnegan:-1; Scottish National Party (SNP):+1
 eilean_siar_2022_ward4,2,2-approval,False,Ind: Grant Fulton,0,2,2,
 eilean_siar_2022_ward4,2,plurality,False,Ind: Grant Fulton,0,2,2,
 aberdeen_2017_ward11,3,ranked-pairs,True,Liberal Democrat (LD),0,3,3,Labour (Lab):+1; Scottish National Party (SNP):-1
-aberdeen_2017_ward11,3,borda,True,Liberal Democrat (LD),0,3,3,Labour (Lab):+1; Scottish National Party (SNP):-1
+aberdeen_2017_ward11,3,borda,False,Liberal Democrat (LD),0,3,3,
 aberdeen_2017_ward11,3,3-approval,True,Liberal Democrat (LD),0,3,3,Labour (Lab):+1; Scottish National Party (SNP):-1
 aberdeen_2017_ward11,3,2-approval,False,Liberal Democrat (LD),0,3,3,
 aberdeen_2017_ward11,3,plurality,False,Liberal Democrat (LD),0,3,3,
@@ -625,7 +625,7 @@ east_dunbartonshire_2012_ward7,3,3-approval,False,Labour (Lab),0,3,3,
 east_dunbartonshire_2012_ward7,3,2-approval,False,Labour (Lab),0,3,3,
 east_dunbartonshire_2012_ward7,3,plurality,False,Labour (Lab),0,3,3,
 eilean_siar_2012_ward3,3,ranked-pairs,True,Ind: Catherine Macdonald,0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
-eilean_siar_2012_ward3,3,borda,True,Ind: Catherine Macdonald,0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
+eilean_siar_2012_ward3,3,borda,False,Ind: Catherine Macdonald,0,3,3,
 eilean_siar_2012_ward3,3,3-approval,True,Ind: Catherine Macdonald,0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 eilean_siar_2012_ward3,3,2-approval,False,Ind: Catherine Macdonald,0,3,3,
 eilean_siar_2012_ward3,3,plurality,False,Ind: Catherine Macdonald,0,3,3,
@@ -690,7 +690,7 @@ north_lanarkshire_2012_ward9,3,3-approval,False,Labour (Lab),0,2,2,
 north_lanarkshire_2012_ward9,3,2-approval,False,Labour (Lab),0,2,2,
 north_lanarkshire_2012_ward9,3,plurality,False,Labour (Lab),0,2,2,
 orkney_2012_ward6,3,ranked-pairs,True,Ind: Stephen Hagan,0,3,3,Ind: Gillian Skuse:+1; Ind: Stephen Clackson:-1
-orkney_2012_ward6,3,borda,True,Ind: Stephen Hagan,0,3,3,Ind: Gillian Skuse:+1; Ind: Graham Sinclair:-1
+orkney_2012_ward6,3,borda,False,Ind: Stephen Hagan,0,3,3,
 orkney_2012_ward6,3,3-approval,True,Ind: Stephen Hagan,0,3,3,Ind: Gillian Skuse:+1; Ind: Stephen Clackson:-1
 orkney_2012_ward6,3,2-approval,False,Ind: Stephen Hagan,0,3,3,
 orkney_2012_ward6,3,plurality,True,Ind: Stephen Hagan,0,3,3,Ind: Gillian Skuse:+1; Ind: Graham Sinclair:-1
@@ -875,7 +875,7 @@ east_ayrshire_2012_ward4,4,3-approval,False,Scottish National Party (SNP),0,2,2,
 east_ayrshire_2012_ward4,4,2-approval,False,Scottish National Party (SNP),0,2,2,
 east_ayrshire_2012_ward4,4,plurality,False,Scottish National Party (SNP),0,2,2,
 east_ayrshire_2012_ward5,3,ranked-pairs,True,Labour (Lab),1,2,2,Labour (Lab):+1; Scottish National Party (SNP):-1
-east_ayrshire_2012_ward5,3,borda,True,Labour (Lab),1,2,2,Labour (Lab):+1; Scottish National Party (SNP):-1
+east_ayrshire_2012_ward5,3,borda,False,Labour (Lab),0,2,2,
 east_ayrshire_2012_ward5,3,3-approval,True,Labour (Lab),1,2,2,Labour (Lab):+1; Scottish National Party (SNP):-1
 east_ayrshire_2012_ward5,3,2-approval,False,Labour (Lab),0,2,2,
 east_ayrshire_2012_ward5,3,plurality,False,Labour (Lab),0,2,2,
@@ -1395,7 +1395,7 @@ aberdeenshire_2022_ward8,4,3-approval,False,Scottish National Party (SNP),0,4,4,
 aberdeenshire_2022_ward8,4,2-approval,True,Scottish National Party (SNP),1,2,4,Conservative and Unionist Party (Con):+1; Ind: Paul Johnston:-1; Liberal Democrat (LD):-1; Scottish National Party (SNP):+1
 aberdeenshire_2022_ward8,4,plurality,True,Scottish National Party (SNP),0,3,4,Conservative and Unionist Party (Con):+1; Liberal Democrat (LD):-1
 angus_2012_ward2,3,ranked-pairs,False,Scottish National Party (SNP),0,2,2,
-angus_2012_ward2,3,borda,True,Scottish National Party (SNP),0,2,2,Ind: Bob Myles:-1; Ind: Douglas Murray:+1
+angus_2012_ward2,3,borda,False,Scottish National Party (SNP),0,2,2,
 angus_2012_ward2,3,3-approval,True,Scottish National Party (SNP),0,2,2,Ind: Bob Myles:-1; Ind: Douglas Murray:+1
 angus_2012_ward2,3,2-approval,False,Scottish National Party (SNP),0,2,2,
 angus_2012_ward2,3,plurality,True,Scottish National Party (SNP),-1,3,2,Conservative and Unionist Party (Con):+1; Scottish National Party (SNP):-1
@@ -1450,7 +1450,7 @@ argyll_bute_2017_ward2,3,3-approval,True,Scottish National Party (SNP),0,3,3,Con
 argyll_bute_2017_ward2,3,2-approval,False,Scottish National Party (SNP),0,3,3,
 argyll_bute_2017_ward2,3,plurality,False,Scottish National Party (SNP),0,3,3,
 argyll_bute_2017_ward6,3,ranked-pairs,False,Scottish National Party (SNP),0,3,3,
-argyll_bute_2017_ward6,3,borda,True,Scottish National Party (SNP),-1,3,3,Ind: Alex Mcnaughton:+1; Scottish National Party (SNP):-1
+argyll_bute_2017_ward6,3,borda,False,Scottish National Party (SNP),0,3,3,
 argyll_bute_2017_ward6,3,3-approval,True,Scottish National Party (SNP),-1,3,3,Ind: Alex Mcnaughton:+1; Scottish National Party (SNP):-1
 argyll_bute_2017_ward6,3,2-approval,False,Scottish National Party (SNP),0,3,3,
 argyll_bute_2017_ward6,3,plurality,False,Scottish National Party (SNP),0,3,3,
@@ -1670,7 +1670,7 @@ edinburgh_2017_ward10,4,3-approval,False,Conservative and Unionist Party (Con),0
 edinburgh_2017_ward10,4,2-approval,False,Conservative and Unionist Party (Con),0,4,4,
 edinburgh_2017_ward10,4,plurality,True,Conservative and Unionist Party (Con),0,4,4,Liberal Democrat (LD):-1; Scottish National Party (SNP):+1
 edinburgh_2017_ward11,4,ranked-pairs,True,Conservative and Unionist Party (Con),-1,4,4,Conservative and Unionist Party (Con):-1; Liberal Democrat (LD):+1
-edinburgh_2017_ward11,4,borda,True,Conservative and Unionist Party (Con),0,4,4,Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
+edinburgh_2017_ward11,4,borda,True,Conservative and Unionist Party (Con),-1,4,4,Conservative and Unionist Party (Con):-1; Liberal Democrat (LD):+1
 edinburgh_2017_ward11,4,3-approval,True,Conservative and Unionist Party (Con),-1,4,4,Conservative and Unionist Party (Con):-1; Liberal Democrat (LD):+1
 edinburgh_2017_ward11,4,2-approval,True,Conservative and Unionist Party (Con),0,4,4,Labour (Lab):-1; Liberal Democrat (LD):+1
 edinburgh_2017_ward11,4,plurality,False,Conservative and Unionist Party (Con),0,4,4,
@@ -1715,7 +1715,7 @@ eilean_siar_2017_ward9,4,3-approval,True,Ind: John Norman Macleod,0,4,4,Ind: Ali
 eilean_siar_2017_ward9,4,2-approval,True,Ind: John Norman Macleod,0,4,4,Ind: Alistair Maclennan:+1; Ind: John Mackay:-1
 eilean_siar_2017_ward9,4,plurality,False,Ind: John Norman Macleod,0,4,4,
 eilean_siar_2022_ward7,3,ranked-pairs,False,Scottish National Party (SNP),0,3,3,
-eilean_siar_2022_ward7,3,borda,True,Scottish National Party (SNP),0,3,3,Ind: Donald Macsween:-1; Ind: Dorothy Morrison:+1
+eilean_siar_2022_ward7,3,borda,False,Scottish National Party (SNP),0,3,3,
 eilean_siar_2022_ward7,3,3-approval,True,Scottish National Party (SNP),0,3,3,Ind: Donald Macsween:-1; Ind: Dorothy Morrison:+1
 eilean_siar_2022_ward7,3,2-approval,False,Scottish National Party (SNP),0,3,3,
 eilean_siar_2022_ward7,3,plurality,False,Scottish National Party (SNP),0,3,3,
@@ -2055,7 +2055,7 @@ perth_kinross_2017_ward3,3,3-approval,False,Conservative and Unionist Party (Con
 perth_kinross_2017_ward3,3,2-approval,False,Conservative and Unionist Party (Con),0,2,2,
 perth_kinross_2017_ward3,3,plurality,False,Conservative and Unionist Party (Con),0,2,2,
 perth_kinross_2017_ward4,3,ranked-pairs,True,Conservative and Unionist Party (Con),0,2,3,Ind: Xander Mcdade:-1; Scottish National Party (SNP):+1
-perth_kinross_2017_ward4,3,borda,False,Conservative and Unionist Party (Con),0,3,3,
+perth_kinross_2017_ward4,3,borda,True,Conservative and Unionist Party (Con),0,2,3,Ind: Xander Mcdade:-1; Scottish National Party (SNP):+1
 perth_kinross_2017_ward4,3,3-approval,False,Conservative and Unionist Party (Con),0,3,3,
 perth_kinross_2017_ward4,3,2-approval,True,Conservative and Unionist Party (Con),0,2,3,Ind: Xander Mcdade:-1; Scottish National Party (SNP):+1
 perth_kinross_2017_ward4,3,plurality,True,Conservative and Unionist Party (Con),0,2,3,Ind: Xander Mcdade:-1; Scottish National Party (SNP):+1
@@ -2165,7 +2165,7 @@ south_ayrshire_2012_ward2,4,3-approval,False,Conservative and Unionist Party (Co
 south_ayrshire_2012_ward2,4,2-approval,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_ayrshire_2012_ward2,4,plurality,False,Conservative and Unionist Party (Con),0,3,3,
 south_ayrshire_2017_ward1,4,ranked-pairs,False,Conservative and Unionist Party (Con),0,3,3,
-south_ayrshire_2017_ward1,4,borda,False,Conservative and Unionist Party (Con),0,3,3,
+south_ayrshire_2017_ward1,4,borda,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_ayrshire_2017_ward1,4,3-approval,False,Conservative and Unionist Party (Con),0,3,3,
 south_ayrshire_2017_ward1,4,2-approval,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_ayrshire_2017_ward1,4,plurality,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
@@ -2250,7 +2250,7 @@ south_lanarkshire_2017_ward11,3,3-approval,False,Scottish National Party (SNP),0
 south_lanarkshire_2017_ward11,3,2-approval,False,Scottish National Party (SNP),0,3,3,
 south_lanarkshire_2017_ward11,3,plurality,False,Scottish National Party (SNP),0,3,3,
 south_lanarkshire_2017_ward16,3,ranked-pairs,True,Conservative and Unionist Party (Con),0,3,3,Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
-south_lanarkshire_2017_ward16,3,borda,True,Conservative and Unionist Party (Con),0,3,3,Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
+south_lanarkshire_2017_ward16,3,borda,False,Conservative and Unionist Party (Con),0,3,3,
 south_lanarkshire_2017_ward16,3,3-approval,True,Conservative and Unionist Party (Con),0,3,3,Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
 south_lanarkshire_2017_ward16,3,2-approval,False,Conservative and Unionist Party (Con),0,3,3,
 south_lanarkshire_2017_ward16,3,plurality,False,Conservative and Unionist Party (Con),0,3,3,
@@ -2310,7 +2310,7 @@ west_lothian_2017_ward9,3,3-approval,False,Ind: Stuart Borrowman,0,3,3,
 west_lothian_2017_ward9,3,2-approval,False,Ind: Stuart Borrowman,0,3,3,
 west_lothian_2017_ward9,3,plurality,True,Ind: Stuart Borrowman,0,3,3,Conservative and Unionist Party (Con):+1; Labour (Lab):-1
 west_lothian_2022_ward1,3,ranked-pairs,False,Scottish National Party (SNP),0,3,3,
-west_lothian_2022_ward1,3,borda,True,Scottish National Party (SNP),-1,3,3,Green (Gr):+1; Scottish National Party (SNP):-1
+west_lothian_2022_ward1,3,borda,False,Scottish National Party (SNP),0,3,3,
 west_lothian_2022_ward1,3,3-approval,True,Scottish National Party (SNP),-1,3,3,Green (Gr):+1; Scottish National Party (SNP):-1
 west_lothian_2022_ward1,3,2-approval,False,Scottish National Party (SNP),0,3,3,
 west_lothian_2022_ward1,3,plurality,True,Scottish National Party (SNP),0,3,3,Conservative and Unionist Party (Con):+1; Labour and Co-operative Party (LabCo):-1
@@ -2400,7 +2400,7 @@ aberdeenshire_2017_ward18,4,3-approval,False,Conservative and Unionist Party (Co
 aberdeenshire_2017_ward18,4,2-approval,False,Conservative and Unionist Party (Con),0,3,3,
 aberdeenshire_2017_ward18,4,plurality,False,Conservative and Unionist Party (Con),0,3,3,
 aberdeenshire_2017_ward8,4,ranked-pairs,True,Conservative and Unionist Party (Con),0,4,4,Ind: Jeff Goodhall:+1; Scottish National Party (SNP):-1
-aberdeenshire_2017_ward8,4,borda,True,Conservative and Unionist Party (Con),0,4,4,Ind: Jeff Goodhall:+1; Scottish National Party (SNP):-1
+aberdeenshire_2017_ward8,4,borda,False,Conservative and Unionist Party (Con),0,4,4,
 aberdeenshire_2017_ward8,4,3-approval,True,Conservative and Unionist Party (Con),0,4,4,Ind: Jeff Goodhall:+1; Scottish National Party (SNP):-1
 aberdeenshire_2017_ward8,4,2-approval,False,Conservative and Unionist Party (Con),0,4,4,
 aberdeenshire_2017_ward8,4,plurality,False,Conservative and Unionist Party (Con),0,4,4,
@@ -2685,7 +2685,7 @@ east_lothian_2017_ward5,4,3-approval,False,Labour (Lab),0,3,3,
 east_lothian_2017_ward5,4,2-approval,False,Labour (Lab),0,3,3,
 east_lothian_2017_ward5,4,plurality,False,Labour (Lab),0,3,3,
 east_lothian_2022_ward6,3,ranked-pairs,True,Scottish National Party (SNP),0,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1
-east_lothian_2022_ward6,3,borda,True,Scottish National Party (SNP),-1,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1; Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
+east_lothian_2022_ward6,3,borda,True,Scottish National Party (SNP),0,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1
 east_lothian_2022_ward6,3,3-approval,True,Scottish National Party (SNP),-1,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1; Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
 east_lothian_2022_ward6,3,2-approval,True,Scottish National Party (SNP),0,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1
 east_lothian_2022_ward6,3,plurality,False,Scottish National Party (SNP),0,3,3,
@@ -2770,7 +2770,7 @@ edinburgh_2022_ward8,3,3-approval,True,Labour (Lab),0,3,3,Liberal Democrat (LD):
 edinburgh_2022_ward8,3,2-approval,True,Labour (Lab),0,2,3,Conservative and Unionist Party (Con):+1; Scottish National Party (SNP):-1
 edinburgh_2022_ward8,3,plurality,False,Labour (Lab),0,3,3,
 edinburgh_2022_ward9,3,ranked-pairs,True,Conservative and Unionist Party (Con),-1,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1
-edinburgh_2022_ward9,3,borda,True,Conservative and Unionist Party (Con),-1,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1; Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
+edinburgh_2022_ward9,3,borda,True,Conservative and Unionist Party (Con),-1,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1
 edinburgh_2022_ward9,3,3-approval,True,Conservative and Unionist Party (Con),-1,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1; Liberal Democrat (LD):+1; Scottish National Party (SNP):-1
 edinburgh_2022_ward9,3,2-approval,True,Conservative and Unionist Party (Con),-1,3,3,Conservative and Unionist Party (Con):-1; Green (Gr):+1
 edinburgh_2022_ward9,3,plurality,False,Conservative and Unionist Party (Con),0,3,3,
@@ -2895,7 +2895,7 @@ fife_2017_ward4,4,3-approval,True,Scottish National Party (SNP),1,3,4,Conservati
 fife_2017_ward4,4,2-approval,True,Scottish National Party (SNP),1,3,4,Labour (Lab):-1; Scottish National Party (SNP):+1
 fife_2017_ward4,4,plurality,True,Scottish National Party (SNP),1,3,4,Labour (Lab):-1; Scottish National Party (SNP):+1
 fife_2017_ward6,4,ranked-pairs,False,Conservative and Unionist Party (Con),0,3,3,
-fife_2017_ward6,4,borda,True,Conservative and Unionist Party (Con),0,4,3,Ind: Helen Cannon:+1; Scottish National Party (SNP):-1
+fife_2017_ward6,4,borda,False,Conservative and Unionist Party (Con),0,3,3,
 fife_2017_ward6,4,3-approval,False,Conservative and Unionist Party (Con),0,3,3,
 fife_2017_ward6,4,2-approval,False,Conservative and Unionist Party (Con),0,3,3,
 fife_2017_ward6,4,plurality,False,Conservative and Unionist Party (Con),0,3,3,
@@ -3005,7 +3005,7 @@ highland_2017_ward13,3,3-approval,False,Scottish National Party (SNP),0,3,3,
 highland_2017_ward13,3,2-approval,False,Scottish National Party (SNP),0,3,3,
 highland_2017_ward13,3,plurality,False,Scottish National Party (SNP),0,3,3,
 highland_2017_ward16,3,ranked-pairs,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
-highland_2017_ward16,3,borda,False,Scottish National Party (SNP),0,3,3,
+highland_2017_ward16,3,borda,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 highland_2017_ward16,3,3-approval,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 highland_2017_ward16,3,2-approval,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 highland_2017_ward16,3,plurality,False,Scottish National Party (SNP),0,3,3,
@@ -3045,7 +3045,7 @@ highland_2022_dingwall,4,3-approval,False,Scottish National Party (SNP),0,4,4,
 highland_2022_dingwall,4,2-approval,False,Scottish National Party (SNP),0,4,4,
 highland_2022_dingwall,4,plurality,True,Scottish National Party (SNP),0,4,4,Conservative and Unionist Party (Con):+1; Ind: Sean Edward Kennedy:-1
 highland_2022_inverness_ness_side,3,ranked-pairs,False,Liberal Democrat (LD),0,3,3,
-highland_2022_inverness_ness_side,3,borda,False,Liberal Democrat (LD),0,3,3,
+highland_2022_inverness_ness_side,3,borda,True,Liberal Democrat (LD),0,3,3,Green (Gr):+1; Labour (Lab):-1
 highland_2022_inverness_ness_side,3,3-approval,True,Liberal Democrat (LD),0,3,3,Green (Gr):+1; Labour (Lab):-1
 highland_2022_inverness_ness_side,3,2-approval,True,Liberal Democrat (LD),0,3,3,Green (Gr):+1; Labour (Lab):-1
 highland_2022_inverness_ness_side,3,plurality,True,Liberal Democrat (LD),0,3,3,Conservative and Unionist Party (Con):+1; Labour (Lab):-1
@@ -3185,7 +3185,7 @@ north_ayrshire_2017_ward7,3,3-approval,True,Scottish National Party (SNP),1,2,3,
 north_ayrshire_2017_ward7,3,2-approval,True,Scottish National Party (SNP),1,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 north_ayrshire_2017_ward7,3,plurality,False,Scottish National Party (SNP),0,3,3,
 north_ayrshire_2017_ward9,3,ranked-pairs,True,Scottish National Party (SNP),1,2,3,Ind: Ronnie Mcnicol:-1; Scottish National Party (SNP):+1
-north_ayrshire_2017_ward9,3,borda,False,Scottish National Party (SNP),0,3,3,
+north_ayrshire_2017_ward9,3,borda,True,Scottish National Party (SNP),1,2,3,Ind: Ronnie Mcnicol:-1; Scottish National Party (SNP):+1
 north_ayrshire_2017_ward9,3,3-approval,False,Scottish National Party (SNP),0,3,3,
 north_ayrshire_2017_ward9,3,2-approval,True,Scottish National Party (SNP),1,2,3,Ind: Ronnie Mcnicol:-1; Scottish National Party (SNP):+1
 north_ayrshire_2017_ward9,3,plurality,True,Scottish National Party (SNP),0,3,3,Conservative and Unionist Party (Con):+1; Ind: Ronnie Mcnicol:-1
@@ -3505,7 +3505,7 @@ south_ayrshire_2012_ward4,4,3-approval,False,Conservative and Unionist Party (Co
 south_ayrshire_2012_ward4,4,2-approval,True,Conservative and Unionist Party (Con),1,2,3,Conservative and Unionist Party (Con):+1; Labour (Lab):-1
 south_ayrshire_2012_ward4,4,plurality,True,Conservative and Unionist Party (Con),1,3,3,Conservative and Unionist Party (Con):+1; Scottish National Party (SNP):-1
 south_ayrshire_2012_ward5,4,ranked-pairs,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
-south_ayrshire_2012_ward5,4,borda,True,Conservative and Unionist Party (Con),0,3,3,Ind: Brian Mckinlay:+1; Labour (Lab):-1
+south_ayrshire_2012_ward5,4,borda,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_ayrshire_2012_ward5,4,3-approval,True,Conservative and Unionist Party (Con),0,3,3,Ind: Brian Mckinlay:+1; Labour (Lab):-1
 south_ayrshire_2012_ward5,4,2-approval,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_ayrshire_2012_ward5,4,plurality,False,Conservative and Unionist Party (Con),0,3,3,
@@ -4010,7 +4010,7 @@ edinburgh_2012_ward3,3,3-approval,False,Scottish National Party (SNP),0,3,3,
 edinburgh_2012_ward3,3,2-approval,False,Scottish National Party (SNP),0,3,3,
 edinburgh_2012_ward3,3,plurality,False,Scottish National Party (SNP),0,3,3,
 edinburgh_2017_ward14,4,ranked-pairs,True,Scottish National Party (SNP),2,2,4,Conservative and Unionist Party (Con):-1; Green (Gr):-1; Scottish National Party (SNP):+2
-edinburgh_2017_ward14,4,borda,True,Scottish National Party (SNP),1,2,4,Conservative and Unionist Party (Con):-1; Green (Gr):-1; Labour (Lab):+1; Scottish National Party (SNP):+1
+edinburgh_2017_ward14,4,borda,True,Scottish National Party (SNP),1,3,4,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 edinburgh_2017_ward14,4,3-approval,True,Scottish National Party (SNP),2,2,4,Conservative and Unionist Party (Con):-1; Green (Gr):-1; Scottish National Party (SNP):+2
 edinburgh_2017_ward14,4,2-approval,True,Scottish National Party (SNP),1,3,4,Green (Gr):-1; Scottish National Party (SNP):+1
 edinburgh_2017_ward14,4,plurality,False,Scottish National Party (SNP),0,4,4,
@@ -4060,7 +4060,7 @@ eilean_siar_2017_ward6,4,3-approval,False,Ind: Charlie Nicolson,0,4,4,
 eilean_siar_2017_ward6,4,2-approval,False,Ind: Charlie Nicolson,0,4,4,
 eilean_siar_2017_ward6,4,plurality,False,Ind: Charlie Nicolson,0,4,4,
 eilean_siar_2022_ward2,3,ranked-pairs,True,Ind: Paul Francis Steele,0,3,3,Ind: Donnie Steele:+1; Ind: Iain Murdoch Macleod:-1
-eilean_siar_2022_ward2,3,borda,True,Ind: Paul Francis Steele,0,3,3,Ind: Donnie Steele:+1; Scottish National Party (SNP):-1
+eilean_siar_2022_ward2,3,borda,True,Ind: Paul Francis Steele,0,3,3,Ind: Donnie Steele:+1; Ind: Iain Murdoch Macleod:-1
 eilean_siar_2022_ward2,3,3-approval,True,Ind: Paul Francis Steele,0,3,3,Ind: Donnie Steele:+1; Ind: Iain Murdoch Macleod:-1
 eilean_siar_2022_ward2,3,2-approval,True,Ind: Paul Francis Steele,0,3,3,Ind: Donnie Steele:+1; Ind: Iain Murdoch Macleod:-1
 eilean_siar_2022_ward2,3,plurality,False,Ind: Paul Francis Steele,0,3,3,
@@ -4575,7 +4575,7 @@ shetland_2022_ward3,2,3-approval,False,Ind: Liz Boxwell,0,2,2,
 shetland_2022_ward3,2,2-approval,False,Ind: Liz Boxwell,0,2,2,
 shetland_2022_ward3,2,plurality,False,Ind: Liz Boxwell,0,2,2,
 south_ayrshire_2022_ward1,4,ranked-pairs,False,Conservative and Unionist Party (Con),0,3,3,
-south_ayrshire_2022_ward1,4,borda,False,Conservative and Unionist Party (Con),0,3,3,
+south_ayrshire_2022_ward1,4,borda,True,Conservative and Unionist Party (Con),-1,3,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 south_ayrshire_2022_ward1,4,3-approval,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_ayrshire_2022_ward1,4,2-approval,True,Conservative and Unionist Party (Con),0,2,3,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_ayrshire_2022_ward1,4,plurality,False,Conservative and Unionist Party (Con),0,3,3,
@@ -4625,7 +4625,7 @@ south_lanarkshire_2017_ward15,3,3-approval,False,Labour (Lab),0,2,2,
 south_lanarkshire_2017_ward15,3,2-approval,False,Labour (Lab),0,2,2,
 south_lanarkshire_2017_ward15,3,plurality,True,Labour (Lab),-1,2,2,Labour (Lab):-1; Scottish National Party (SNP):+1
 south_lanarkshire_2017_ward17,3,ranked-pairs,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
-south_lanarkshire_2017_ward17,3,borda,True,Scottish National Party (SNP),0,2,3,Conservative and Unionist Party (Con):-1; Labour (Lab):+1
+south_lanarkshire_2017_ward17,3,borda,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 south_lanarkshire_2017_ward17,3,3-approval,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 south_lanarkshire_2017_ward17,3,2-approval,True,Scottish National Party (SNP),1,2,3,Conservative and Unionist Party (Con):-1; Scottish National Party (SNP):+1
 south_lanarkshire_2017_ward17,3,plurality,False,Scottish National Party (SNP),0,3,3,
@@ -4715,7 +4715,7 @@ west_dunbartonshire_2017_ward2,4,3-approval,False,Scottish National Party (SNP),
 west_dunbartonshire_2017_ward2,4,2-approval,False,Scottish National Party (SNP),0,3,3,
 west_dunbartonshire_2017_ward2,4,plurality,True,Scottish National Party (SNP),-1,3,3,Labour (Lab):+1; Scottish National Party (SNP):-1
 west_dunbartonshire_2022_ward2,4,ranked-pairs,True,Scottish National Party (SNP),1,2,3,Scottish National Party (SNP):+1; West Dunbartonshire Community (WDuns):-1
-west_dunbartonshire_2022_ward2,4,borda,False,Scottish National Party (SNP),0,3,3,
+west_dunbartonshire_2022_ward2,4,borda,True,Scottish National Party (SNP),1,2,3,Scottish National Party (SNP):+1; West Dunbartonshire Community (WDuns):-1
 west_dunbartonshire_2022_ward2,4,3-approval,True,Scottish National Party (SNP),1,2,3,Scottish National Party (SNP):+1; West Dunbartonshire Community (WDuns):-1
 west_dunbartonshire_2022_ward2,4,2-approval,True,Scottish National Party (SNP),1,2,3,Scottish National Party (SNP):+1; West Dunbartonshire Community (WDuns):-1
 west_dunbartonshire_2022_ward2,4,plurality,False,Scottish National Party (SNP),0,3,3,

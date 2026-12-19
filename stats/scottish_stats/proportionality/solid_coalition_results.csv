@@ -661,7 +661,7 @@ glasgow_2012_ward5,2012,4,14,plurality,True,False,False,False,,,,,
 glasgow_2012_ward5,2012,4,14,stv,True,False,False,False,,,,,
 eilean_siar_2022_ward3,2022,2,3,ranked-pairs,True,False,False,False,,,,,
 eilean_siar_2022_ward3,2022,2,3,borda,True,False,False,False,,,,,
-eilean_siar_2022_ward3,2022,2,3,3-approval,True,False,False,False,,,,,
+eilean_siar_2022_ward3,2022,2,3,3-approval,True,True,False,False,1.0,1.0,1.153,1.0,Independent (Ind)
 eilean_siar_2022_ward3,2022,2,3,2-approval,True,False,False,False,,,,,
 eilean_siar_2022_ward3,2022,2,3,plurality,True,False,False,False,,,,,
 eilean_siar_2022_ward3,2022,2,3,stv,True,False,False,False,,,,,
@@ -1740,7 +1740,7 @@ argyll_bute_2017_ward2,2017,3,6,2-approval,True,False,False,False,,,,,
 argyll_bute_2017_ward2,2017,3,6,plurality,True,False,False,False,,,,,
 argyll_bute_2017_ward2,2017,3,6,stv,True,False,False,False,,,,,
 argyll_bute_2017_ward6,2017,3,6,ranked-pairs,True,False,False,False,,,,,
-argyll_bute_2017_ward6,2017,3,6,borda,True,True,False,False,1.0,1.0,1.054,1.0,Scottish National Party (SNP)
+argyll_bute_2017_ward6,2017,3,6,borda,True,False,False,False,,,,,
 argyll_bute_2017_ward6,2017,3,6,3-approval,True,True,False,False,1.0,1.0,1.054,1.0,Scottish National Party (SNP)
 argyll_bute_2017_ward6,2017,3,6,2-approval,True,False,False,False,,,,,
 argyll_bute_2017_ward6,2017,3,6,plurality,True,False,False,False,,,,,
@@ -2004,7 +2004,7 @@ edinburgh_2017_ward10,2017,4,6,2-approval,True,False,False,False,,,,,
 edinburgh_2017_ward10,2017,4,6,plurality,True,False,False,False,,,,,
 edinburgh_2017_ward10,2017,4,6,stv,True,False,False,False,,,,,
 edinburgh_2017_ward11,2017,4,6,ranked-pairs,True,True,False,True,1.0,1.0,1.634,1.0,Conservative and Unionist Party (Con)
-edinburgh_2017_ward11,2017,4,6,borda,True,True,False,True,1.0,1.0,1.254,1.0,Scottish National Party (SNP)
+edinburgh_2017_ward11,2017,4,6,borda,True,True,False,True,1.0,1.0,1.634,1.0,Conservative and Unionist Party (Con)
 edinburgh_2017_ward11,2017,4,6,3-approval,True,True,False,True,1.0,1.0,1.634,1.0,Conservative and Unionist Party (Con)
 edinburgh_2017_ward11,2017,4,6,2-approval,True,False,False,False,,,,,
 edinburgh_2017_ward11,2017,4,6,plurality,True,False,False,False,,,,,
@@ -2772,7 +2772,7 @@ west_lothian_2017_ward9,2017,3,6,2-approval,True,False,False,False,,,,,
 west_lothian_2017_ward9,2017,3,6,plurality,True,False,False,False,,,,,
 west_lothian_2017_ward9,2017,3,6,stv,True,False,False,False,,,,,
 west_lothian_2022_ward1,2022,3,6,ranked-pairs,True,False,False,False,,,,,
-west_lothian_2022_ward1,2022,3,6,borda,True,True,False,False,1.0,1.0,1.05,1.0,Scottish National Party (SNP)
+west_lothian_2022_ward1,2022,3,6,borda,True,False,False,False,,,,,
 west_lothian_2022_ward1,2022,3,6,3-approval,True,True,False,False,1.0,1.0,1.05,1.0,Scottish National Party (SNP)
 west_lothian_2022_ward1,2022,3,6,2-approval,True,False,False,False,,,,,
 west_lothian_2022_ward1,2022,3,6,plurality,True,False,False,False,,,,,
@@ -2880,7 +2880,7 @@ aberdeenshire_2017_ward18,2017,4,7,2-approval,True,False,False,False,,,,,
 aberdeenshire_2017_ward18,2017,4,7,plurality,True,False,False,False,,,,,
 aberdeenshire_2017_ward18,2017,4,7,stv,True,False,False,False,,,,,
 aberdeenshire_2017_ward8,2017,4,7,ranked-pairs,True,True,False,False,1.0,2.0,1.043,1.0,Scottish National Party (SNP)
-aberdeenshire_2017_ward8,2017,4,7,borda,True,True,False,False,1.0,2.0,1.043,1.0,Scottish National Party (SNP)
+aberdeenshire_2017_ward8,2017,4,7,borda,True,False,False,False,,,,,
 aberdeenshire_2017_ward8,2017,4,7,3-approval,True,True,False,False,1.0,2.0,1.043,1.0,Scottish National Party (SNP)
 aberdeenshire_2017_ward8,2017,4,7,2-approval,True,False,False,False,,,,,
 aberdeenshire_2017_ward8,2017,4,7,plurality,True,False,False,False,,,,,
@@ -3222,7 +3222,7 @@ east_lothian_2017_ward5,2017,4,7,2-approval,True,False,False,False,,,,,
 east_lothian_2017_ward5,2017,4,7,plurality,True,False,False,False,,,,,
 east_lothian_2017_ward5,2017,4,7,stv,True,False,False,False,,,,,
 east_lothian_2022_ward6,2022,3,7,ranked-pairs,True,False,False,False,,,,,
-east_lothian_2022_ward6,2022,3,7,borda,True,True,False,False,1.0,1.0,1.071,1.0,Scottish National Party (SNP)
+east_lothian_2022_ward6,2022,3,7,borda,True,False,False,False,,,,,
 east_lothian_2022_ward6,2022,3,7,3-approval,True,True,False,False,1.0,1.0,1.071,1.0,Scottish National Party (SNP)
 east_lothian_2022_ward6,2022,3,7,2-approval,True,False,False,False,,,,,
 east_lothian_2022_ward6,2022,3,7,plurality,True,False,False,False,,,,,

@@ -3,16 +3,16 @@
         "n_voters": [
             42678
         ],
-        "sigma_UM": [
+        "demotion_iia": [
             1.0
         ],
-        "sigma_IIA": [
+        "ranking_um": [
             1.0
         ],
-        "sigma_UM_winner_set": [
+        "demotion_iia_winner_set": [
             1.0
         ],
-        "sigma_IIA_winner_set": [
+        "winner_set_um": [
             1.0
         ]
     },
@@ -20,16 +20,16 @@
         "n_voters": [
             77024
         ],
-        "sigma_UM": [
+        "demotion_iia": [
             1.0
         ],
-        "sigma_IIA": [
+        "ranking_um": [
             1.0
         ],
-        "sigma_UM_winner_set": [
+        "demotion_iia_winner_set": [
             1.0
         ],
-        "sigma_IIA_winner_set": [
+        "winner_set_um": [
             1.0
         ]
     },
@@ -37,16 +37,16 @@
         "n_voters": [
             84356
         ],
-        "sigma_UM": [
-            0.9611971842805831
-        ],
-        "sigma_IIA": [
+        "demotion_iia": [
             0.9999178981937603
         ],
-        "sigma_UM_winner_set": [
+        "ranking_um": [
+            0.9611971842805831
+        ],
+        "demotion_iia_winner_set": [
             1.0
         ],
-        "sigma_IIA_winner_set": [
+        "winner_set_um": [
             1.0
         ]
     },
@@ -54,16 +54,16 @@
         "n_voters": [
             76566
         ],
-        "sigma_UM": [
+        "demotion_iia": [
             1.0
         ],
-        "sigma_IIA": [
+        "ranking_um": [
             1.0
         ],
-        "sigma_UM_winner_set": [
+        "demotion_iia_winner_set": [
             1.0
         ],
-        "sigma_IIA_winner_set": [
+        "winner_set_um": [
             1.0
         ]
     }
